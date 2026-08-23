@@ -1,0 +1,12 @@
+# Secrets — ne JAMAIS committer
+.env
+*.env
+
+# Node
+node_modules/
+package-lock.json
+
+# OS / éditeur
+Thumbs.db
+.DS_Store
+desktop.ini

@@ -1,0 +1,52 @@
+{
+  "formations": [
+    { "name": "4-3-3",   "label": "Offensif",   "slots": { "GK":1,"CB":2,"RB":1,"LB":1,"CM":2,"CAM":1,"RW":1,"LW":1,"ST":1 } },
+    { "name": "4-4-2",   "label": "Classique",  "slots": { "GK":1,"CB":2,"RB":1,"LB":1,"CM":2,"RW":1,"LW":1,"ST":2 } },
+    { "name": "3-5-2",   "label": "Solide",     "slots": { "GK":1,"CB":3,"CDM":2,"CM":1,"RW":1,"LW":1,"ST":2 } },
+    { "name": "4-2-3-1", "label": "Moderne",    "slots": { "GK":1,"CB":2,"RB":1,"LB":1,"CDM":2,"CAM":1,"RW":1,"LW":1,"ST":1 } }
+  ],
+  "teams": [
+    {
+      "id": "a1000000-0000-0000-0000-000000000001",
+      "name": "Raja Club Athletic",
+      "short_name": "RCA",
+      "city": "Casablanca",
+      "primary_color": "#006233",
+      "secondary_color": "#FFFFFF"
+    }
+  ],
+  "seasons": [
+    {
+      "id": "b1000000-0000-0000-0000-000000000001",
+      "club_id": "a1000000-0000-0000-0000-000000000001",
+      "label": "Raja Casablanca 1997/98",
+      "year_start": 1997,
+      "year_end": 1998,
+      "achievements": ["Botola Pro", "CAF Champions League"]
+    }
+  ],
+  "wheel_entries": [
+    {
+      "season_id": "b1000000-0000-0000-0000-000000000001",
+      "pool_weight": 10,
+      "is_active": true
+    }
+  ],
+  "players": [
+    { "season_id": "b1000000-0000-0000-0000-000000000001", "name": "Khalid Fouhami",      "position": "GK",  "overall_rating": 80 },
+    { "season_id": "b1000000-0000-0000-0000-000000000001", "name": "Noureddine Naybet",   "position": "CB",  "overall_rating": 88 },
+    { "season_id": "b1000000-0000-0000-0000-000000000001", "name": "Youssef Rossi",        "position": "CB",  "overall_rating": 79 },
+    { "season_id": "b1000000-0000-0000-0000-000000000001", "name": "Jamal Alioui",         "position": "RB",  "overall_rating": 74 },
+    { "season_id": "b1000000-0000-0000-0000-000000000001", "name": "Mustapha Hadrioui",    "position": "LB",  "overall_rating": 76 },
+    { "season_id": "b1000000-0000-0000-0000-000000000001", "name": "Mohamed Timoumi",      "position": "CM",  "overall_rating": 87 },
+    { "season_id": "b1000000-0000-0000-0000-000000000001", "name": "Abdelkrim Hadrioui",   "position": "CM",  "overall_rating": 82 },
+    { "season_id": "b1000000-0000-0000-0000-000000000001", "name": "Abdelhak Benchikha",   "position": "CDM", "overall_rating": 78 },
+    { "season_id": "b1000000-0000-0000-0000-000000000001", "name": "Youssef Chippo",       "position": "CAM", "overall_rating": 83 },
+    { "season_id": "b1000000-0000-0000-0000-000000000001", "name": "Mounir El Hamdaoui",   "position": "RW",  "overall_rating": 80 },
+    { "season_id": "b1000000-0000-0000-0000-000000000001", "name": "Hassan Bousri",         "position": "LW",  "overall_rating": 77 },
+    { "season_id": "b1000000-0000-0000-0000-000000000001", "name": "Abderrazak Khairi",    "position": "ST",  "overall_rating": 89 },
+    { "season_id": "b1000000-0000-0000-0000-000000000001", "name": "Jamal Mhamdi",          "position": "ST",  "overall_rating": 75 },
+    { "season_id": "b1000000-0000-0000-0000-000000000001", "name": "Salaheddine Bassir",   "position": "RW",  "overall_rating": 84 },
+    { "season_id": "b1000000-0000-0000-0000-000000000001", "name": "Tahar El Khalej",      "position": "CM",  "overall_rating": 78 }
+  ]
+}

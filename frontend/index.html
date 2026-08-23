@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Bâtis le meilleur XI historique du Botola. 30 matchs, 30 victoires, zéro défaite. De WAC 1978/79 à la Botola 2025/26." />
+  <meta name="theme-color" content="#0A0F0D" />
+  <meta property="og:title" content="30-0-0 | Le Défi Botola" />
+  <meta property="og:description" content="Tire un club au sort — Raja 99/00, WAC 92/93, FAR 85/86 — bâtis ton XI de légendes et vise la saison parfaite 30-0-0." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <title>30-0-0 | Le Défi Botola</title>
+  <!-- Critical inline CSS: hides all screens before external CSS loads -->
+  <style>
+    .screen { display: none; }
+    .screen.active { display: block; }
+    body { margin: 0; background: #0A0F0D; color: #F5F0E8; font-family: system-ui, sans-serif; }
+  </style>
+  <link rel="stylesheet" href="css/main.css" />
+</head>
+<body>
+
+  <noscript>
+    <div style="padding:40px;text-align:center;font-size:1.1rem">
+      JavaScript est requis pour jouer à 30-0-0.
+    </div>
+  </noscript>
+  <!-- SCREEN: Landing -->
+  <div id="screen-landing" class="screen active">
+    <div class="landing-hero">
+      <div class="title-ar">٣٠-٠-٠</div>
+      <h1 class="title-main">30-0-0</h1>
+      <p class="subtitle">Bâtis le meilleur XI historique du Botola.<br>30 matchs. 30 victoires. Zéro défaite.</p>
+      <button id="btn-start" class="btn-primary">Lancer le Défi</button>
+    </div>
+  </div>
+
+  <!-- SCREEN: Formation selector -->
+  <div id="screen-formation" class="screen">
+    <div class="screen-header">
+      <h2>Choisis ta Formation</h2>
+    </div>
+    <div id="formation-grid" class="formation-grid"></div>
+  </div>
+
+  <!-- SCREEN: Wheel / Spin -->
+  <div id="screen-wheel" class="screen">
+    <div class="screen-header">
+      <h2>Construis ton XI</h2>
+      <p id="wheel-progress" class="progress-label"></p>
+    </div>
+    <div class="wheel-layout">
+
+      <!-- LEFT: live draft pitch -->
+      <div class="wheel-pitch-col">
+        <div class="live-pitch-wrap">
+          <svg id="live-pitch-svg" class="live-pitch-svg" viewBox="0 0 400 520" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
+
+      <!-- RIGHT: drum + season card + spin + squad -->
+      <div class="wheel-controls-col">
+        <div id="wheel-display" class="wheel-display">
+          <!-- Drum injected by wheel.js before btn-spin -->
+          <div id="season-card" class="season-card hidden">
+            <div id="season-badge" class="season-badge"></div>
+            <div id="season-title" class="season-title"></div>
+            <div id="season-meta" class="season-meta"></div>
+          </div>
+          <button id="btn-spin" class="btn-primary btn-spin">Tourner</button>
+        </div>
+        <div id="squad-display" class="squad-display hidden">
+          <h3 id="squad-title" class="squad-title"></h3>
+          <div id="positions-needed" class="positions-needed"></div>
+          <div id="player-list" class="player-list"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SCREEN: XI Preview -->
+  <div id="screen-xi" class="screen">
+    <div class="screen-header">
+      <h2>Ton XI</h2>
+      <!-- .xi-sub injected by squad.js -->
+    </div>
+    <div id="pitch-display" class="pitch-display"></div>
+    <!-- #xi-roster injected by squad.js -->
+    <button id="btn-simulate" class="btn-primary" style="width:100%;margin-top:8px">Simuler la Saison →</button>
+  </div>
+
+  <!-- SCREEN: Simulation -->
+  <div id="screen-simulation" class="screen">
+    <div class="screen-header">
+      <h2>Simulation en cours…</h2>
+      <p id="sim-tss-label" class="progress-label"></p>
+    </div>
+    <div id="match-feed" class="match-feed"></div>
+    <button id="btn-skip-sim" class="btn-secondary" style="width:100%;margin-top:12px;display:none">⏭ Voir le résultat</button>
+  </div>
+
+  <!-- SCREEN: Results -->
+  <div id="screen-results" class="screen">
+    <div id="results-container" class="results-container"></div>
+    <div class="results-actions">
+      <button id="btn-share" class="btn-secondary">Partager mon XI</button>
+      <button id="btn-restart" class="btn-primary">Rejouer</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
