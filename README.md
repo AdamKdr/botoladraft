@@ -282,6 +282,8 @@ Two files in the published directory back the routing up:
 
 Note the precedence: `_redirects` rules are **not** applied to routes served by a Pages Function. When `functions/s/[id].js` is live it wins on `/s/<uuid>` and injects the rich preview; the rewrite is only the fallback.
 
+**Current status (verified 2026-08-30):** this Pages project does **not** build the `functions/` directory. A probe function at `/s/ping` returned the rewritten `index.html` instead of its own response, so no Function is running in production. `/s/<uuid>` is therefore served by the `_redirects` rewrite, which means the link works but previews fall back to the generic `og-season.png` card. If Functions are ever enabled for the project (Cloudflare dashboard → Workers & Pages → the project → Settings → Functions), the per-season tags start working with no further code change. Note that Direct Upload projects do not support Functions at all.
+
 ## Security model
 
 - The **anon key** ships in the frontend — that's the Supabase design. Row Level Security is verified (real-row probes): anonymous users can **read** game data and **insert** game sessions, nothing else. No updates, no deletes, no tampering.
