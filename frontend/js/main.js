@@ -10,8 +10,91 @@ export const state = {
   xi:            [],     // [{ player, position, season_id, team_name }]
   usedPlayerIds: new Set(),
   usedPlayerNames: new Set(),  // verrou global par PERSONNE (multi-saisons)
+  expert:        false,  // notes cachées pendant le draft
   simulationResult: null,
 };
+
+// ─── Onboarding modal (FR · EN · AR) ─────────────────
+const ONBOARD_KEY  = '30-0-0.onboarded';
+const LANG_KEY     = '30-0-0.lang';
+const MODE_KEY     = '30-0-0.mode';
+const SUPPORTED_LANGS = ['fr', 'en', 'ar'];
+
+const rulesModal = document.getElementById('rules-modal');
+const closeBtn   = document.getElementById('btn-rules-close');
+
+function openRules() {
+  rulesModal.classList.add('show');
+}
+function closeRules() {
+  rulesModal.classList.remove('show');
+  try { localStorage.setItem(ONBOARD_KEY, '1'); } catch { /* mode privé */ }
+}
+
+// Langue : mémorisée, sinon détection navigateur (ar → ar, fr → fr, reste → en)
+function detectLang() {
+  let stored = null;
+  try { stored = localStorage.getItem(LANG_KEY); } catch { /* mode privé */ }
+  if (stored && SUPPORTED_LANGS.includes(stored)) return stored;
+  const nav = (navigator.language || 'fr').slice(0, 2).toLowerCase();
+  return SUPPORTED_LANGS.includes(nav) ? nav : 'fr';
+}
+
+function setLang(lang) {
+  if (!SUPPORTED_LANGS.includes(lang)) lang = 'fr';
+  document.querySelectorAll('#rules-lang-switch .lang-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.lang === lang));
+  document.querySelectorAll('#rules-modal .rules-lang').forEach(s =>
+    s.classList.toggle('hidden', s.dataset.lang !== lang));
+  if (closeBtn) closeBtn.textContent = closeBtn.dataset['label' + lang[0].toUpperCase() + lang.slice(1)] || closeBtn.dataset.labelFr;
+  try { localStorage.setItem(LANG_KEY, lang); } catch { /* mode privé */ }
+}
+
+document.getElementById('rules-lang-switch').addEventListener('click', (e) => {
+  const btn = e.target.closest('.lang-btn');
+  if (btn) setLang(btn.dataset.lang);
+});
+
+closeBtn.addEventListener('click', closeRules);
+document.getElementById('btn-rules-close-x').addEventListener('click', closeRules);
+// Clic sur le fond = fermer
+rulesModal.addEventListener('click', (e) => { if (e.target === rulesModal) closeRules(); });
+// Échap = fermer
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && rulesModal.classList.contains('show')) closeRules();
+});
+document.getElementById('btn-howto').addEventListener('click', openRules);
+
+setLang(detectLang());
+// Première visite uniquement
+let alreadyOnboarded = true;
+try { alreadyOnboarded = localStorage.getItem(ONBOARD_KEY) === '1'; } catch { /* mode privé */ }
+if (!alreadyOnboarded) openRules();
+
+// ─── Game mode: Normal / Expert ──────────────────────
+const modeGrid = document.getElementById('mode-grid');
+
+function setMode(mode) {
+  state.expert = mode === 'expert';
+  modeGrid.querySelectorAll('.mode-card').forEach(c => {
+    const on = c.dataset.mode === mode;
+    c.classList.toggle('selected', on);
+    c.setAttribute('aria-pressed', String(on));
+  });
+  document.getElementById('expert-badge').classList.toggle('hidden', !state.expert);
+  try { localStorage.setItem(MODE_KEY, mode); } catch { /* mode privé */ }
+}
+
+modeGrid.addEventListener('click', (e) => {
+  const card = e.target.closest('.mode-card');
+  if (card) setMode(card.dataset.mode);
+});
+
+// Mode mémorisé (défaut : normal)
+let savedMode = 'normal';
+try { savedMode = localStorage.getItem(MODE_KEY) || 'normal'; } catch { /* mode privé */ }
+if (savedMode !== 'normal' && savedMode !== 'expert') savedMode = 'normal';
+setMode(savedMode);
 
 // ─── Screen routing ──────────────────────────────────
 document.getElementById('btn-start').addEventListener('click', () => {

@@ -8,10 +8,24 @@
 
 The Botola Pro has 16 clubs — 30 matches, no mercy. A perfect season is exactly **30 wins, 0 draws, 0 losses**.
 
-1. **Spin the wheel** — it lands on a real, historical club season: Raja 1996/97, Wydad 1992/93, AS FAR 1985/86, RS Berkane 2024/25…
-2. **Draft one player** from that squad's actual roster into your XI, position by position.
-3. **Spin again.** The wheel is random, and every player you take is **locked for the whole run** — take Naybet from the Wydad of 92/93 and he's gone from every other era he appears in.
-4. After 11 picks, **simulate a full season** — 30 matches, match by match — and see if you can do what no Botola team has ever done.
+1. **Pick your formation** — 4-3-3, 4-4-2, 3-5-2 or 4-2-3-1.
+2. **Click a position on the pitch.** The wheel spins *for that position* and lands on a real, historical club season: Raja 1996/97, Wydad 1992/93, AS FAR 1985/86, RS Berkane 2024/25…
+3. **Draft one player** for that position from that squad's actual roster. Repeat for all 11 positions — every slot gets its own spin.
+4. The wheel is random, and every player you take is **locked for the whole run** — take Naybet from the Wydad of 92/93 and he's gone from every other era he appears in.
+5. After 11 picks, **simulate a full season** — 30 matches, match by match — and see if you can do what no Botola team has ever done.
+
+## Game modes
+
+| Mode | Ratings during the draft |
+|---|---|
+| **Normal** | Visible — you draft with the numbers on screen. |
+| **Expert** | Hidden until the draft is over. Judge by names, seasons and trophies. |
+
+In Expert mode the squad list is also shuffled, so the usual rating-sorted order gives nothing away.
+
+## Languages
+
+An onboarding popup explains the rules in **French**, **English** and **Arabic** on the first visit, with language tabs and RTL layout for Arabic. The chosen language and game mode are remembered in `localStorage`; the "Comment jouer ?" link on the landing screen reopens the popup.
 
 ## What makes it hard
 
@@ -61,7 +75,8 @@ frontend/            Static game — vanilla JS ES modules, no framework
     └── modules/
         ├── database.js   Supabase REST client (anon key — public by design)
         ├── formation.js  Formation picker with SVG mini-pitches
-        ├── wheel.js      Weighted wheel, drum animation, live draft pitch
+        ├── wheel.js      Weighted wheel, drum animation, live pitch with
+        │                 clickable positions driving the draft
         ├── squad.js      XI preview + TSS bar
         ├── simulation.js Season engine: TSS, 30 matches, scorers
         └── ui.js         Results screen, sharing, celebration

@@ -11,13 +11,27 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>30-0-0 | Le Défi Botola</title>
-  <!-- Critical inline CSS: hides all screens before external CSS loads -->
+  <!-- Critical inline CSS: hides all screens + the onboarding modal before external CSS loads -->
   <style>
     .screen { display: none; }
     .screen.active { display: block; }
+    .rules-modal { display: none; }
+    .rules-modal.show {
+      display: flex;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(4, 8, 6, 0.82);
+    }
     body { margin: 0; background: #0A0F0D; color: #F5F0E8; font-family: system-ui, sans-serif; }
   </style>
   <link rel="stylesheet" href="css/main.css" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6163467416376909"
+     crossorigin="anonymous"></script>
+
 </head>
 <body>
 
@@ -26,13 +40,133 @@
       JavaScript est requis pour jouer à 30-0-0.
     </div>
   </noscript>
+
+  <!-- ══════════ ONBOARDING MODAL (FR · EN · AR) ══════════ -->
+  <div id="rules-modal" class="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title-fr">
+
+    <div class="rules-card">
+
+      <div class="rules-topbar">
+        <div class="rules-lang-switch" id="rules-lang-switch" role="group" aria-label="Langue / Language / اللغة">
+          <button type="button" class="lang-btn active" data-lang="fr">FR</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="ar">ع</button>
+        </div>
+        <button type="button" id="btn-rules-close-x" class="rules-x" aria-label="Fermer">✕</button>
+      </div>
+
+      <div class="rules-body">
+
+        <!-- ─────────── FRANÇAIS ─────────── -->
+        <section class="rules-lang" data-lang="fr" lang="fr">
+          <h3 id="rules-title-fr" class="rules-title">⚽ Le Défi 30-0-0</h3>
+          <p class="rules-lead">
+            Bâtis le plus grand XI de l'histoire du Botola, puis survis à 30 matchs
+            sans un seul nul ni une seule défaite.
+          </p>
+          <ol class="rules-steps">
+            <li><strong>Choisis ta formation</strong> — 4-3-3, 4-4-2, 3-5-2 ou 4-2-3-1.</li>
+            <li><strong>Clique sur un poste du terrain.</strong> La roue tourne et tombe sur une vraie saison de Botola — une équipe <em>Icône</em> (Raja 96/97, WAC 92/93, FAR 85/86…) ou un club actuel 2025/26.</li>
+            <li><strong>Drafte un joueur</strong> de ce poste dans l'effectif tiré. Les équipes Icônes sont rares : notes de 85 à 95, contre 70 à 85 pour les saisons actuelles.</li>
+            <li><strong>Un joueur drafté est verrouillé</strong> pour toute la partie — dans toutes ses saisons. Prends Naybet 92/93 et il disparaît partout ailleurs.</li>
+            <li><strong>3 relances maximum</strong> si un tirage ne te plaît pas.</li>
+            <li><strong>Remplis les 11 postes, puis simule 30 matchs.</strong> L'objectif : 30 victoires · 0 nul · 0 défaite — ce que personne n'a jamais fait.</li>
+          </ol>
+          <div class="rules-modes">
+            <div class="rules-mode">
+              <span class="rm-icon">⚽</span>
+              <span><strong>Mode Normal</strong> — les notes des joueurs restent visibles pendant tout le draft.</span>
+            </div>
+            <div class="rules-mode">
+              <span class="rm-icon">👑</span>
+              <span><strong>Mode Expert</strong> — les notes restent cachées jusqu'à la fin du draft. Juge les noms, les saisons et les palmarès.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─────────── ENGLISH ─────────── -->
+        <section class="rules-lang hidden" data-lang="en" lang="en">
+          <h3 class="rules-title">⚽ The 30-0-0 Challenge</h3>
+          <p class="rules-lead">
+            Build the greatest XI in Botola history, then survive 30 matches
+            with zero draws and zero defeats.
+          </p>
+          <ol class="rules-steps">
+            <li><strong>Pick your formation</strong> — 4-3-3, 4-4-2, 3-5-2 or 4-2-3-1.</li>
+            <li><strong>Click a position on the pitch.</strong> The wheel spins and lands on a real Botola season — an <em>Icon</em> team (Raja 96/97, WAC 92/93, FAR 85/86…) or a current 2025/26 side.</li>
+            <li><strong>Draft a player</strong> for that position from the drawn squad. Icon teams are rare: ratings run 85–95, versus 70–85 for current seasons.</li>
+            <li><strong>A drafted player is locked</strong> for the whole run — across all of his seasons. Take Naybet 92/93 and he's gone everywhere else.</li>
+            <li><strong>Up to 3 rerolls</strong> if you don't like a draw.</li>
+            <li><strong>Fill all 11 positions, then simulate 30 matches.</strong> The goal: 30 wins · 0 draws · 0 defeats — what no Botola side has ever done.</li>
+          </ol>
+          <div class="rules-modes">
+            <div class="rules-mode">
+              <span class="rm-icon">⚽</span>
+              <span><strong>Normal Mode</strong> — player ratings stay visible throughout the draft.</span>
+            </div>
+            <div class="rules-mode">
+              <span class="rm-icon">👑</span>
+              <span><strong>Expert Mode</strong> — ratings stay hidden until the draft is over. Judge by names, seasons and trophies.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─────────── العربية ─────────── -->
+        <section class="rules-lang hidden" data-lang="ar" dir="rtl" lang="ar">
+          <h3 class="rules-title">⚽ تحدّي ٣٠-٠-٠</h3>
+          <p class="rules-lead">
+            ابنِ أفضل تشكيلة في تاريخ البطولة الوطنية، ثم اصمد في 30 مباراة
+            بلا أي تعادل وأي خسارة.
+          </p>
+          <ol class="rules-steps">
+            <li><strong>اختر تشكيلتك</strong> — 4-3-3 أو 4-4-2 أو 3-5-2 أو 4-2-3-1.</li>
+            <li><strong>اضغط على مركز في الملعب.</strong> تدور العجلة وتحطّ على موسم حقيقي من البطولة — فريق <em>أسطوري</em> (الرجاء 96/97، الوداد 92/93، الجيش 85/86…) أو فريق حالي لموسم 2025/26.</li>
+            <li><strong>اختر لاعباً</strong> في ذلك المركز من التشكيلة المسحوبة. الفرق الأسطورية نادرة: تقييماتها بين 85 و95، مقابل 70 إلى 85 للأندية الحالية.</li>
+            <li><strong>اللاعب المختار يُقفل</strong> طوال اللعبة — في كل مواسمه. اختر نايبيت 92/93 ويختفي من جميع الفرق الأخرى.</li>
+            <li><strong>3 إعادات كحدّ أقصى</strong> إذا لم تعجبك القرعة.</li>
+            <li><strong>املأ المراكز الـ11 ثم حاكِ 30 مباراة.</strong> الهدف: 30 فوزاً · 0 تعادل · 0 خسارة — ما لم يحققه أي فريق من قبل.</li>
+          </ol>
+          <div class="rules-modes">
+            <div class="rules-mode">
+              <span class="rm-icon">⚽</span>
+              <span><strong>الوضع العادي</strong> — تقييمات اللاعبين تظهر طوال الانتقاء.</span>
+            </div>
+            <div class="rules-mode">
+              <span class="rm-icon">👑</span>
+              <span><strong>وضع الخبير</strong> — التقييمات مخفية حتى نهاية الانتقاء. احكم بالأسماء والمواسم والألقاب.</span>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <button type="button" id="btn-rules-close" class="btn-primary rules-close" data-label-fr="C'est parti !" data-label-en="Let's play!" data-label-ar="هيا نلعب!">C'est parti !</button>
+
+    </div>
+  </div>
+
   <!-- SCREEN: Landing -->
   <div id="screen-landing" class="screen active">
     <div class="landing-hero">
       <div class="title-ar">٣٠-٠-٠</div>
       <h1 class="title-main">30-0-0</h1>
       <p class="subtitle">Bâtis le meilleur XI historique du Botola.<br>30 matchs. 30 victoires. Zéro défaite.</p>
+
+      <div class="mode-grid" id="mode-grid" role="group" aria-label="Mode de jeu">
+        <button type="button" class="mode-card selected" data-mode="normal" aria-pressed="true">
+          <span class="mode-icon">⚽</span>
+          <span class="mode-name">Normal</span>
+          <span class="mode-desc">Les notes des joueurs sont visibles pendant le draft</span>
+        </button>
+        <button type="button" class="mode-card" data-mode="expert" aria-pressed="false">
+          <span class="mode-icon">👑</span>
+          <span class="mode-name">Expert</span>
+          <span class="mode-desc">Notes cachées jusqu'à la fin du draft</span>
+        </button>
+      </div>
+
       <button id="btn-start" class="btn-primary">Lancer le Défi</button>
+      <button id="btn-howto" class="link-btn">Comment jouer ? · How to play? · كيف تلعب؟</button>
     </div>
   </div>
 
@@ -49,14 +183,16 @@
     <div class="screen-header">
       <h2>Construis ton XI</h2>
       <p id="wheel-progress" class="progress-label"></p>
+      <span id="expert-badge" class="expert-badge hidden">👑 Mode Expert — notes cachées</span>
     </div>
     <div class="wheel-layout">
 
-      <!-- LEFT: live draft pitch -->
+      <!-- LEFT: live draft pitch (clickable positions) -->
       <div class="wheel-pitch-col">
         <div class="live-pitch-wrap">
           <svg id="live-pitch-svg" class="live-pitch-svg" viewBox="0 0 400 520" xmlns="http://www.w3.org/2000/svg"></svg>
         </div>
+        <div id="wheel-hint" class="pitch-hint">📍 Clique sur un poste du terrain pour lancer la roue</div>
       </div>
 
       <!-- RIGHT: drum + season card + spin + squad -->
@@ -68,11 +204,12 @@
             <div id="season-title" class="season-title"></div>
             <div id="season-meta" class="season-meta"></div>
           </div>
-          <button id="btn-spin" class="btn-primary btn-spin">Tourner</button>
+          <button id="btn-spin" class="btn-primary btn-spin" disabled>Choisis un poste</button>
         </div>
         <div id="squad-display" class="squad-display hidden">
           <h3 id="squad-title" class="squad-title"></h3>
           <div id="positions-needed" class="positions-needed"></div>
+          <button id="btn-reroll" class="btn-secondary btn-reroll hidden">↻ Relancer (3)</button>
           <div id="player-list" class="player-list"></div>
         </div>
       </div>

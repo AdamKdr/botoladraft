@@ -1,8 +1,9 @@
-// wheel.js — STEP 4 + live draft pitch
+// wheel.js — draft piloté par le poste : on clique un poste du terrain,
+// la roue tourne POUR CE POSTE, puis on choisit un joueur de ce poste.
 import { fetchWheelEntries, fetchPlayersBySeason } from './database.js';
 import { state }     from '../main.js';
 import { showToast } from './ui.js';
- 
+
 // ─── Module state ─────────────────────────────────────────
 let allEntries      = [];
 let squadCache      = {};
@@ -10,13 +11,20 @@ let currentEntry    = null;
 let currentSquad    = [];
 let clubAppearances = {};
 let spinning        = false;
+let loading         = false;
 let onDoneCallback  = null;
- 
+let rerollsLeft     = 3;
+
+let targetPosition  = null;      // poste sélectionné sur le terrain (ex. 'ST')
+let deadSeasons     = new Set(); // saisons sans aucun joueur dispo au poste ciblé
+
 const MAX_CLUB_APPEARANCES = 2;
+const MAX_REROLLS          = 3;
 const DRUM_DURATION_MS     = 1400;
+const DRUM_DURATION_QUICK  = 650;
 const DRUM_TICK_MS         = 80;
 const PITCH_W = 400, PITCH_H = 520;
- 
+
 // ─── Position Y coordinates on the SVG pitch ─────────────
 // y=0 = top (attack), y=520 = bottom (GK)
 const ROW_Y = {
@@ -24,11 +32,11 @@ const ROW_Y = {
   CDM: 295, CM:  270, CAM: 195,
   RW:  185, LW:  185, ST:   95,
 };
- 
+
 // Ordre horizontal naturel (gauche → droite) pour chaque ligne du terrain
 const X_RANK = { LB: 0, CB: 1, RB: 2, CDM: 1, CM: 1, CAM: 1, LW: 0, ST: 1, RW: 2 };
 
-// ─── Draw live pitch SVG ──────────────────────────────────
+// ─── Draw live pitch SVG (postes vides cliquables) ────────
 function drawLivePitch() {
   const svg = document.getElementById('live-pitch-svg');
   if (!svg || !state.formation) return;
@@ -56,7 +64,7 @@ function drawLivePitch() {
       slotList.push({ pos, slotIndex: i, cx: PITCH_W * (colIdx + 1) / (n + 1), cy: y });
     });
   }
- 
+
   // Map position → picked players
   const byPos = {};
   for (const pick of state.xi) {
@@ -64,9 +72,9 @@ function drawLivePitch() {
     byPos[pick.position].push(pick);
   }
   const posUsed = {};
- 
+
   let html = '';
- 
+
   // Pitch background + markings
   html += `
     <rect x="0" y="0" width="${PITCH_W}" height="${PITCH_H}" fill="#2d7a3a"/>
@@ -85,74 +93,117 @@ function drawLivePitch() {
     <rect x="${PITCH_W*0.33}" y="8" width="${PITCH_W*0.34}" height="22" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
     <rect x="${PITCH_W*0.33}" y="${PITCH_H-30}" width="${PITCH_W*0.34}" height="22" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
   `;
- 
+
   // Player slots
   for (const { pos, slotIndex, cx, cy } of slotList) {
     const picks = byPos[pos] || [];
     if (!posUsed[pos]) posUsed[pos] = 0;
     const pick   = picks[posUsed[pos]];
     posUsed[pos]++;
- 
+
     const filled = !!pick;
     const r      = filled ? 22 : 19;
     const isGK   = pos === 'GK';
- 
-    // Circle
-    const fill   = filled ? (isGK ? '#C1272D' : '#F5F0E8') : 'rgba(255,255,255,0.12)';
-    const stroke = filled ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.3)';
-    html += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
- 
+
     if (filled) {
-      // Rating badge
-      const ratingCol = pick.player.overall_rating >= 85 ? '#D4A017'
-                      : pick.player.overall_rating >= 78 ? '#0A8A48'
-                      : '#555';
-      html += `<circle cx="${cx+16}" cy="${cy-16}" r="12" fill="${ratingCol}" stroke="#0A0F0D" stroke-width="1.5"/>`;
-      html += `<text x="${cx+16}" y="${cy-12}" text-anchor="middle" fill="#fff" font-size="11" font-weight="800" font-family="system-ui">${pick.player.overall_rating}</text>`;
-      // Player last name
+      // ── Poste déjà pourvu : pastille pleine, non cliquable
+      const fill   = isGK ? '#C1272D' : '#F5F0E8';
+      const stroke = 'rgba(255,255,255,0.9)';
+      html += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+
+      // Mode Expert : la note reste masquée jusqu'à la fin du draft
+      if (state.expert) {
+        html += `<circle cx="${cx+16}" cy="${cy-16}" r="12" fill="#3A4441" stroke="#0A0F0D" stroke-width="1.5"/>`;
+        html += `<text x="${cx+16}" y="${cy-12}" text-anchor="middle" fill="rgba(255,255,255,0.7)" font-size="11" font-weight="800" font-family="system-ui">?</text>`;
+      } else {
+        const ratingCol = pick.player.overall_rating >= 85 ? '#D4A017'
+                        : pick.player.overall_rating >= 78 ? '#0A8A48'
+                        : '#555';
+        html += `<circle cx="${cx+16}" cy="${cy-16}" r="12" fill="${ratingCol}" stroke="#0A0F0D" stroke-width="1.5"/>`;
+        html += `<text x="${cx+16}" y="${cy-12}" text-anchor="middle" fill="#fff" font-size="11" font-weight="800" font-family="system-ui">${pick.player.overall_rating}</text>`;
+      }
+
       const name = lastName(pick.player.name);
-      html += `<text x="${cx}" y="${cy+5}" text-anchor="middle" fill="#0A0F0D" font-size="12" font-weight="700" font-family="system-ui">${name.substring(0,8)}</text>`;
+      html += `<text x="${cx}" y="${cy+5}" text-anchor="middle" fill="#0A0F0D" font-size="12" font-weight="700" font-family="system-ui">${escapeHtml(name.substring(0, 8))}</text>`;
+      html += `<text x="${cx}" y="${cy+r+14}" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-size="10" font-family="system-ui">${pos}</text>`;
+
     } else {
-      // Empty: dashed ring + position label
-      html += `<circle cx="${cx}" cy="${cy}" r="${r+7}" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5" stroke-dasharray="4,4"/>`;
-      html += `<text x="${cx}" y="${cy+5}" text-anchor="middle" fill="rgba(255,255,255,0.45)" font-size="11" font-weight="700" font-family="system-ui">${pos}</text>`;
+      // ── Poste vide : cliquable pour lancer la roue sur ce poste
+      const isTarget = targetPosition === pos;
+      html += `<g class="pitch-node${isTarget ? ' is-target' : ''}" data-pos="${pos}" data-slot="${slotIndex}" role="button" tabindex="0" aria-label="Choisir le poste ${pos}">
+        <circle class="node-hit" cx="${cx}" cy="${cy}" r="${r+16}" fill="transparent"/>
+        <circle class="node-ring" cx="${cx}" cy="${cy}" r="${r+7}" fill="none" stroke="${isTarget ? '#D4A017' : 'rgba(255,255,255,0.18)'}" stroke-width="${isTarget ? 3 : 1.5}" ${isTarget ? '' : 'stroke-dasharray="4,4"'}/>
+        <circle class="node-dot" cx="${cx}" cy="${cy}" r="${r}" fill="${isTarget ? 'rgba(212,160,23,0.35)' : 'rgba(255,255,255,0.12)'}" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
+        <text class="node-label" x="${cx}" y="${cy+5}" text-anchor="middle" fill="${isTarget ? '#F0C040' : 'rgba(255,255,255,0.55)'}" font-size="11" font-weight="700" font-family="system-ui">${pos}</text>
+      </g>`;
     }
- 
-    // Position label below dot
-    html += `<text x="${cx}" y="${cy+r+14}" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-size="10" font-family="system-ui">${pos}</text>`;
   }
- 
+
   svg.innerHTML = html;
+
+  // Clic (et clavier) sur un poste vide → sélection du poste
+  svg.querySelectorAll('.pitch-node').forEach(node => {
+    node.addEventListener('click', () => selectPosition(node.dataset.pos));
+    node.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectPosition(node.dataset.pos); }
+    });
+  });
 }
- 
+
 function lastName(name) {
   const parts = name.trim().split(' ');
   return parts.length === 1 ? parts[0] : parts[parts.length - 1];
 }
- 
+
 // ─── Entry point ──────────────────────────────────────────
 export async function initWheelScreen(onComplete) {
   onDoneCallback  = onComplete;
   clubAppearances = {};
   currentEntry    = null;
   currentSquad    = [];
- 
+  rerollsLeft     = MAX_REROLLS;
+  targetPosition  = null;
+  deadSeasons     = new Set();
+  spinning        = false;
+  loading         = false;
+
+  // Remettre le panneau roue dans son état de départ
+  const btnSpin = document.getElementById('btn-spin');
+  if (btnSpin) { btnSpin.classList.remove('hidden'); btnSpin.disabled = true; }
+  const drumWrap = document.querySelector('.drum-wrap');
+  if (drumWrap) drumWrap.classList.remove('hidden');
+  const drumReel = document.getElementById('drum-reel');
+  if (drumReel) { drumReel.textContent = '?'; drumReel.style.color = 'var(--text)'; }
+  document.getElementById('squad-display')?.classList.add('hidden');
+  document.getElementById('season-card')?.classList.add('hidden');
+
   // Draw empty pitch immediately
   drawLivePitch();
   updateProgress();
   renderDrum();
- 
-  const btnSpin = document.getElementById('btn-spin');
-  const fresh   = btnSpin.cloneNode(true);
-  btnSpin.parentNode.replaceChild(fresh, btnSpin);
-  fresh.addEventListener('click', () => { if (!spinning) handleSpin(); });
- 
+  refreshControls();
+
+  if (btnSpin) {
+    const fresh = btnSpin.cloneNode(true);
+    btnSpin.parentNode.replaceChild(fresh, btnSpin);
+    fresh.addEventListener('click', () => { if (!spinning && !loading) handleSpin(); });
+  }
+
+  const btnReroll = document.getElementById('btn-reroll');
+  if (btnReroll) {
+    const freshReroll = btnReroll.cloneNode(true);
+    btnReroll.parentNode.replaceChild(freshReroll, btnReroll);
+    freshReroll.addEventListener('click', handleReroll);
+  }
+
   if (allEntries.length === 0) {
-    setSpinState('loading');
+    loading = true;
+    refreshControls();
     try {
       allEntries = await fetchWheelEntries();
     } catch (e) {
       console.error(e);
+      loading = false;
       // Échec réseau : écran de reprise plutôt que silence + toast
       const display = document.getElementById('wheel-display');
       display.innerHTML = `
@@ -168,63 +219,141 @@ export async function initWheelScreen(onComplete) {
             <div id="season-title" class="season-title"></div>
             <div id="season-meta" class="season-meta"></div>
           </div>
-          <button id="btn-spin" class="btn-primary btn-spin">Tourner</button>`;
+          <button id="btn-spin" class="btn-primary btn-spin">Choisis un poste</button>`;
         initWheelScreen(onDoneCallback);
       });
       return;
     }
+    loading = false;
   }
- 
-  setSpinState('idle');
+
+  refreshControls();
 }
- 
-// ─── Spin handler ─────────────────────────────────────────
-async function handleSpin() {
-  const remaining = getRemainingSlots();
-  if (remaining.length === 0) return;
- 
-  const pool = buildPool();
-  if (pool.length === 0) {
-    showToast('Toutes les entrées sont épuisées — reset des apparences.');
-    clubAppearances = {};
+
+// ─── Sélection d'un poste sur le terrain ──────────────────
+function selectPosition(pos) {
+  if (spinning || loading) return;
+  if (!getRemainingSlots().includes(pos)) return;   // poste déjà complet
+
+  // Un tirage est en cours : on ne change plus de poste — il faut choisir
+  // un joueur ou utiliser une relance (sinon on contournerait les 3 relances).
+  if (currentEntry) {
+    showToast('Choisis un joueur — ou relance le tirage ↻');
     return;
   }
- 
+
+  targetPosition = pos;
+  deadSeasons    = new Set();   // nouveau poste → nouvelles saisons candidates
+  currentEntry   = null;
+  currentSquad   = [];
+
+  document.getElementById('squad-display')?.classList.add('hidden');
+  document.getElementById('season-card')?.classList.add('hidden');
+  const drum = document.getElementById('drum-reel');
+  if (drum) drum.textContent = '?';
+
+  drawLivePitch();
+  refreshControls();
+}
+
+// ─── Spin handler (toujours pour le poste ciblé) ──────────
+async function handleSpin() {
+  if (spinning || loading) return;
+
+  if (!targetPosition) {
+    showToast('Clique d\'abord sur un poste du terrain 👆');
+    return;
+  }
+  // Tirage déjà affiché : le seul moyen de relancer est le bouton Relancer
+  if (currentEntry) return;
+
+  let pool = buildPool();
+  if (pool.length === 0) {
+    // Plus aucune saison éligible : on repart des compteurs de clubs
+    clubAppearances = {};
+    deadSeasons     = new Set();
+    pool = buildPool();
+    if (pool.length === 0) {
+      showToast('Plus aucune saison disponible — réessaie.');
+      refreshControls();
+      return;
+    }
+  }
+
   spinning = true;
-  setSpinState('spinning');
-  document.getElementById('squad-display').classList.add('hidden');
- 
+  refreshControls();
+  document.getElementById('squad-display')?.classList.add('hidden');
+
   const winner = weightedRandom(pool);
-  await animateDrum(pool, winner);
- 
-  currentEntry = winner;
+  await animateDrum(pool, winner, false);
+
   const season = winner.seasons;
   const team   = season.teams;
+  spinning     = false;
+
+  // Charge l'effectif (avec cache). En cas d'échec réseau : bouton Réessayer.
+  const squad = await loadSquad(winner);
+  if (!squad) { refreshControls(); return; }
+
+  const available = getAvailablePlayers(squad, targetPosition);
+
+  // Aucun joueur dispo à ce poste dans cette saison → la roue retombe,
+  // sans consommer de relance ni compter l'apparition du club.
+  if (available.length === 0) {
+    deadSeasons.add(season.id);
+    showToast(`Aucun ${targetPosition} dispo dans ${team.short_name} — la roue retombe…`);
+    if (buildPool().length === 0) {
+      deadSeasons = new Set();
+      showToast(`Plus de ${targetPosition} disponible — choisis un autre poste.`);
+      refreshControls();
+      return;
+    }
+    handleSpin();
+    return;
+  }
+
+  // Tirage validé
+  currentEntry = winner;
+  currentSquad = squad;
   clubAppearances[team.id] = (clubAppearances[team.id] || 0) + 1;
 
   renderSeasonCard(team, season);
-  await loadSquad(winner);
+  renderSquad(team, season, squad);
+  refreshControls();
 }
 
-// Charge l'effectif du tirage (avec cache), puis l'affiche.
-// En cas d'échec réseau : bouton Réessayer pour le MÊME tirage.
+// ─── Reroll: annule le tirage et relance la roue ──────────
+function handleReroll() {
+  if (spinning || loading || rerollsLeft <= 0 || !targetPosition) return;
+  rerollsLeft--;
+  // Le tirage est annulé : l'apparition du club ne compte plus
+  const clubId = currentEntry?.seasons?.teams?.id;
+  if (clubId && (clubAppearances[clubId] || 0) > 0) clubAppearances[clubId]--;
+  currentEntry = null;
+  currentSquad = [];
+  document.getElementById('season-card')?.classList.add('hidden');
+  showToast(`Relance… ${rerollsLeft} restante${rerollsLeft > 1 ? 's' : ''}`);
+  handleSpin();
+}
+
+// Charge l'effectif du tirage (avec cache). Retourne null en cas d'échec.
 async function loadSquad(winner) {
   const season = winner.seasons;
-  const team   = season.teams;
   const squadDisplay = document.getElementById('squad-display');
 
   if (!squadCache[season.id]) {
-    setSpinState('loading');
+    loading = true;
+    refreshControls();
     try {
       squadCache[season.id] = await fetchPlayersBySeason(season.id);
     } catch (e) {
       console.error(e);
-      spinning = false;
+      loading = false;
       squadDisplay.classList.remove('hidden');
       squadDisplay.innerHTML = `
         <div class="retry-wrap">
           <div class="retry-icon">📡</div>
-          <div class="retry-msg">Impossible de charger l'effectif de ${season.label}.</div>
+          <div class="retry-msg">Impossible de charger l'effectif de ${escapeHtml(season.label)}.</div>
           <button class="btn-retry">↻ Réessayer</button>
         </div>`;
       squadDisplay.querySelector('.btn-retry').addEventListener('click', () => {
@@ -234,38 +363,26 @@ async function loadSquad(winner) {
           <h3 id="squad-title" class="squad-title"></h3>
           <div id="positions-needed" class="positions-needed"></div>
           <div id="player-list" class="player-list"></div>`;
-        spinning = true;
-        loadSquad(winner);
+        handleSpin();
       });
-      setSpinState('idle');
-      return;
+      return null;
     }
+    loading = false;
   }
 
-  currentSquad = squadCache[season.id];
-  const available = getAvailablePlayers(currentSquad);
-
-  if (available.length === 0) {
-    showToast(`Aucun joueur disponible dans ${season.label} — relance…`);
-    spinning = false;
-    setSpinState('idle');
-    setTimeout(handleSpin, 900);
-    return;
-  }
-
-  renderSquad(team, season, currentSquad);
-  spinning = false;
-  setSpinState('idle');
+  return squadCache[season.id];
 }
- 
+
 // ─── Build eligible pool ──────────────────────────────────
 function buildPool() {
   return allEntries.filter(e => {
     const clubId = e.seasons?.teams?.id;
-    return (clubAppearances[clubId] || 0) < MAX_CLUB_APPEARANCES;
+    if ((clubAppearances[clubId] || 0) >= MAX_CLUB_APPEARANCES) return false;
+    if (deadSeasons.has(e.seasons?.id)) return false;   // aucun joueur au poste ciblé
+    return true;
   });
 }
- 
+
 // ─── Weighted random ──────────────────────────────────────
 function weightedRandom(entries) {
   const total = entries.reduce((s, e) => s + e.pool_weight, 0);
@@ -276,9 +393,10 @@ function weightedRandom(entries) {
   }
   return entries[entries.length - 1];
 }
- 
+
 // ─── Drum animation ───────────────────────────────────────
-async function animateDrum(pool, winner) {
+async function animateDrum(pool, winner, quick = false) {
+  const duration = quick ? DRUM_DURATION_QUICK : DRUM_DURATION_MS;
   return new Promise(resolve => {
     const drum = document.getElementById('drum-reel');
     if (!drum) { resolve(); return; }
@@ -286,14 +404,14 @@ async function animateDrum(pool, winner) {
     let elapsed = 0, tick = 0;
     const interval = setInterval(() => {
       elapsed += DRUM_TICK_MS;
-      const progress   = elapsed / DRUM_DURATION_MS;
+      const progress   = elapsed / duration;
       const slowFactor = progress > 0.7 ? 1 + Math.floor((progress - 0.7) / 0.05) : 1;
       if (tick % slowFactor === 0) {
         drum.textContent = labels[Math.floor(Math.random() * labels.length)];
         drum.style.color = 'var(--gold)';
       }
       tick++;
-      if (elapsed >= DRUM_DURATION_MS) {
+      if (elapsed >= duration) {
         clearInterval(interval);
         drum.textContent = winner.seasons.teams.short_name;
         drum.style.color = 'var(--text)';
@@ -302,11 +420,11 @@ async function animateDrum(pool, winner) {
     }, DRUM_TICK_MS);
   });
 }
- 
+
 // ─── Render drum ──────────────────────────────────────────
 function renderDrum() {
   const display = document.getElementById('wheel-display');
-  if (document.getElementById('drum-reel')) return;
+  if (!display || document.getElementById('drum-reel')) return;
   const drumWrap = document.createElement('div');
   drumWrap.className = 'drum-wrap';
   drumWrap.innerHTML = `
@@ -319,7 +437,7 @@ function renderDrum() {
   const btn = document.getElementById('btn-spin');
   display.insertBefore(drumWrap, btn);
 }
- 
+
 // ─── Season card ──────────────────────────────────────────
 function renderSeasonCard(team, season) {
   const card  = document.getElementById('season-card');
@@ -334,30 +452,56 @@ function renderSeasonCard(team, season) {
   card.classList.add('card-reveal');
   setTimeout(() => card.classList.remove('card-reveal'), 500);
 }
- 
-// ─── Squad list ───────────────────────────────────────────
+
+// ─── Squad list (filtrée sur le poste ciblé) ──────────────
 function renderSquad(team, season, players) {
-  const remaining  = getRemainingSlots();
-  const neededSet  = new Set(remaining);
-  document.getElementById('squad-title').textContent = `${season.label} — Choisis un joueur`;
+  const pos = targetPosition;
+  if (!pos) return;
+
+  let list = getAvailablePlayers(players, pos);
+
+  // Mode Expert : ordre aléatoire, sinon la liste trierait les notes par ordre décroissant
+  list = state.expert ? shuffle(list) : [...list].sort((a, b) => b.overall_rating - a.overall_rating);
+
+  const title = document.getElementById('squad-title');
+  title.innerHTML = `<strong>${escapeHtml(team.name)}</strong> · ${escapeHtml(season.label)}
+    <span class="squad-sub">Choisis ton ${pos}</span>`;
+
+  // Badges : postes restants, celui ciblé mis en avant
   const posNeeded = document.getElementById('positions-needed');
   posNeeded.innerHTML = '';
-  for (const pos of [...new Set(remaining)]) {
+  for (const p of [...new Set(getRemainingSlots())]) {
     const b = document.createElement('span');
-    b.className = 'pos-badge'; b.textContent = pos;
+    b.className = 'pos-badge ' + (p === pos ? 'pos-badge-active' : 'pos-badge-dim');
+    b.textContent = p;
     posNeeded.appendChild(b);
   }
+
+  // Bouton relance : visible tant qu'il reste des relances
+  const btnReroll = document.getElementById('btn-reroll');
+  if (btnReroll) {
+    if (rerollsLeft > 0) {
+      btnReroll.textContent = `↻ Relancer (${rerollsLeft})`;
+      btnReroll.classList.remove('hidden');
+    } else {
+      btnReroll.classList.add('hidden');
+    }
+  }
+
   const playerList = document.getElementById('player-list');
   playerList.innerHTML = '';
-  for (const player of players) {
-    // Verrou global par personne : un nom déjà drafté dans UNE saison
-    // ne peut plus l'être dans une autre (ex. Naybet 92/93 puis 97/98)
-    const isUsed = state.usedPlayerIds.has(player.id)
-                || state.usedPlayerNames.has(normName(player.name));
-    const isWrongPos = !neededSet.has(player.position);
+
+  if (list.length === 0) {
+    playerList.innerHTML = `<p class="empty-list-msg">Aucun ${pos} disponible dans cet effectif.</p>`;
+  }
+
+  for (const player of list) {
     const card = document.createElement('div');
-    card.className = 'player-card' +
-      (isUsed ? ' used' : (!isUsed && isWrongPos ? ' wrong-pos' : ''));
+    card.className = 'player-card';
+    // Mode expert : note masquée pendant le draft
+    const ratingHtml = state.expert
+      ? `<span class="player-rating rating-hidden">??</span>`
+      : `<span class="player-rating" style="color:${ratingToColor(player.overall_rating)}">${player.overall_rating}</span>`;
     card.innerHTML = `
       <div class="player-info">
         <span class="player-name">${escapeHtml(player.name)}</span>
@@ -366,47 +510,64 @@ function renderSquad(team, season, players) {
           ${player.notes ? escapeHtml(truncate(player.notes, 42)) : ''}
         </span>
       </div>
-      <span class="player-rating" style="color:${ratingToColor(player.overall_rating)}">${player.overall_rating}</span>
+      ${ratingHtml}
     `;
-    if (!isUsed && !isWrongPos) card.addEventListener('click', () => handlePlayerPick(player));
+    card.addEventListener('click', () => handlePlayerPick(player));
     playerList.appendChild(card);
   }
+
   document.getElementById('squad-display').classList.remove('hidden');
 }
- 
+
 // ─── Player pick ──────────────────────────────────────────
 function handlePlayerPick(player) {
+  if (!targetPosition) return;
+
+  const pos = targetPosition;
+
   state.xi.push({
     player,
-    position:  player.position,
+    position:  pos,
     season_id: currentEntry.seasons.id,
     team_name: currentEntry.seasons.teams.name,
   });
   state.usedPlayerIds.add(player.id);
   state.usedPlayerNames.add(normName(player.name));
- 
+
+  targetPosition = null;
+  deadSeasons    = new Set();
+  currentEntry   = null;
+  currentSquad   = [];
+
   // Update live pitch immediately
   drawLivePitch();
   updateProgress();
- 
+
+  document.getElementById('squad-display').classList.add('hidden');
+  document.getElementById('season-card').classList.add('hidden');
+  const drum = document.getElementById('drum-reel');
+  if (drum) drum.textContent = '?';
+
   const remaining = getRemainingSlots();
- 
+
   if (remaining.length === 0) {
-    document.getElementById('squad-display').classList.add('hidden');
-    document.getElementById('season-card').classList.add('hidden');
     document.getElementById('btn-spin').classList.add('hidden');
     const drumWrap = document.querySelector('.drum-wrap');
     if (drumWrap) drumWrap.classList.add('hidden');
     showToast('XI complet ! Prêt pour la simulation.');
+    refreshControls();
     setTimeout(() => onDoneCallback(), 900);
     return;
   }
- 
-  showToast(`${player.name} (${player.position}) ajouté · ${remaining.length} poste${remaining.length > 1 ? 's' : ''} restant${remaining.length > 1 ? 's' : ''}`);
-  document.getElementById('squad-display').classList.add('hidden');
-  document.getElementById('season-card').classList.add('hidden');
+
+  showToast(`${player.name} (${pos}) ajouté · ${remaining.length} poste${remaining.length > 1 ? 's' : ''} restant${remaining.length > 1 ? 's' : ''}`);
+
+  // S'il ne reste qu'un seul poste à pourvoir, on le cible automatiquement
+  const uniqueRemaining = [...new Set(remaining)];
+  if (uniqueRemaining.length === 1) selectPosition(uniqueRemaining[0]);
+  else refreshControls();
 }
- 
+
 // ─── Helpers ──────────────────────────────────────────────
 function getRemainingSlots() {
   const slots = { ...state.formation.slots };
@@ -415,15 +576,27 @@ function getRemainingSlots() {
   for (const [pos, count] of Object.entries(slots)) for (let i = 0; i < count; i++) out.push(pos);
   return out;
 }
-function getAvailablePlayers(players) {
-  const needed = new Set(getRemainingSlots());
+
+// Joueurs dispo pour un poste donné (verrou global par personne)
+function getAvailablePlayers(players, pos) {
   return players.filter(p =>
+    p.position === pos &&
     !state.usedPlayerIds.has(p.id) &&
-    !state.usedPlayerNames.has(normName(p.name)) &&
-    needed.has(p.position)
+    !state.usedPlayerNames.has(normName(p.name))
   );
 }
+
 function normName(name) { return name.trim().toLowerCase(); }
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 function updateProgress() {
   const total  = Object.values(state.formation?.slots || {}).reduce((a, b) => a + b, 0);
   const filled = state.xi.length;
@@ -431,13 +604,38 @@ function updateProgress() {
   if (el) el.innerHTML = `<span>${filled} / ${total}</span> ` +
     Array.from({ length: total }, (_, i) => `<span class="pip ${i < filled ? 'pip-filled' : ''}"></span>`).join('');
 }
-function setSpinState(s) {
-  const btn = document.getElementById('btn-spin');
-  if (!btn) return;
-  const map = { idle:{disabled:false,text:'Tourner'}, spinning:{disabled:true,text:'En cours…'}, loading:{disabled:true,text:'Chargement…'} };
-  const v = map[s] || map.idle;
-  btn.disabled = v.disabled; btn.textContent = v.text;
+
+// Bouton Tourner + message d'instruction sous le terrain
+function refreshControls() {
+  const btn  = document.getElementById('btn-spin');
+  const hint = document.getElementById('wheel-hint');
+  let text, cls, disabled;
+
+  if (getRemainingSlots().length === 0) {
+    text = 'XI complet !'; disabled = true; cls = 'hint-done';
+    if (hint) hint.textContent = '✅ XI complet — lancement de la simulation…';
+  } else if (loading) {
+    text = 'Chargement…'; disabled = true; cls = '';
+    if (hint) hint.textContent = '⏳ Chargement des données…';
+  } else if (spinning) {
+    text = 'En cours…'; disabled = true; cls = 'hint-active';
+    if (hint) hint.textContent = `🎯 La roue tourne pour le poste ${targetPosition}…`;
+  } else if (currentEntry) {
+    // Tirage affiché : bouton neutralisé — relance via le bouton "Relancer"
+    text = `Choisis ton ${targetPosition}`; disabled = true; cls = 'hint-pick';
+    if (hint) hint.textContent = `⭐ Choisis ton ${targetPosition} dans l'effectif`;
+  } else if (targetPosition) {
+    text = `Tourner pour ${targetPosition}`; disabled = false; cls = 'hint-active';
+    if (hint) hint.textContent = `🎯 ${targetPosition} sélectionné — lance la roue !`;
+  } else {
+    text = 'Choisis un poste'; disabled = true; cls = '';
+    if (hint) hint.textContent = '📍 Clique sur un poste du terrain pour lancer la roue';
+  }
+
+  if (btn) { btn.textContent = text; btn.disabled = disabled; }
+  if (hint) { hint.className = 'pitch-hint' + (cls ? ' ' + cls : ''); }
 }
+
 function ratingToColor(r) { return r >= 85 ? 'var(--gold-light)' : r >= 78 ? 'var(--text)' : 'var(--text-muted)'; }
 function truncate(str, len) { return str.length > len ? str.slice(0, len) + '…' : str; }
 function escapeHtml(s) {
