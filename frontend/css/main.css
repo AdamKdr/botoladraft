@@ -519,6 +519,18 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  /* L'effectif complet est long (~20 joueurs) : on scrolle plutôt que
+     d'étirer la colonne de droite, le terrain reste ainsi visible. */
+  max-height: 58vh;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.player-list::-webkit-scrollbar { width: 6px; }
+.player-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
 }
 
 .player-card {
@@ -541,10 +553,33 @@ html, body {
   cursor: not-allowed;
   pointer-events: none;
 }
+/* Joueurs hors poste ciblé : visibles pour donner le relief de l'effectif,
+   mais grisés et non cliquables (aucun handler attaché côté JS). */
 .player-card.wrong-pos {
-  opacity: 0.45;
+  opacity: 0.42;
   cursor: not-allowed;
   pointer-events: none;
+  background: transparent;
+}
+.player-card.wrong-pos .player-name { color: var(--text-muted); font-weight: 500; }
+.player-card.wrong-pos .pos-pill    { opacity: 0.7; }
+
+/* Séparateur entre le poste ciblé et le reste de l'effectif */
+.roster-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 2px;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.roster-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
 }
 
 .player-info { display: flex; flex-direction: column; gap: 2px; }

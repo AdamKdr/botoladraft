@@ -32,18 +32,27 @@ list on the right** (it stacks back to a single column under 820px on mobile). T
 pitch stays sticky while you scroll the squad list, so the positions you still
 need are always in view.
 
-Spins are weighted by `pool_weight` in `wheel_entries`, with a client-side boost
-for the historical *icon* seasons:
+When the wheel lands on a season you see **its entire roster**, not just the
+players for the position you are drafting. The players who fit the targeted
+position come first and are clickable; everyone else stays visible underneath an
+"Autres postes" divider, greyed out at 42% opacity and genuinely unselectable
+(no click handler is attached, and CSS disables the pointer). You get to see the
+squad you pulled, not just one filtered slot.
 
-| `ICON_WEIGHT_MULTIPLIER` | First spin | Over a full XI | Icon teams per XI |
+Spins are weighted by `pool_weight` in `wheel_entries`, with a client-side
+multiplier for the historical *icon* seasons:
+
+| `ICON_WEIGHT_MULTIPLIER` | Mean icon teams per XI | Most common | Reaches 5–6 |
 |---|---|---|---|
-| ×1 (raw DB weights) | 26% | 23% | 2.5 / 11 |
-| ×3 (**default**) | 51% | 41% | 4.5 / 11 |
+| ×1 (raw DB weights) | 2.2 | 2 (33% of drafts) | 3% |
+| **×1.2 (default)** | **2.5** | **2 (30%)** | **4.7%** |
+| ×3 | 4.5 | 4–5 | ~38% |
 
-The multiplier is a single constant at the top of `js/modules/wheel.js` — change
-one line to rebalance. A club can appear at most twice per draft, and there are
-only ~5 icon clubs (WAC, Raja, AS FAR, MAS, RSB) against 16 current ones, so the
-icon rate naturally tapers over the course of a draft even at ×3.
+Measured over 30,000 simulated drafts. The multiplier is a single constant at the
+top of `js/modules/wheel.js` — change one line to rebalance. A club can appear at
+most twice per draft, and there are only ~5 icon clubs (WAC, Raja, AS FAR, MAS,
+RSB) against 16 current ones, so the icon rate tapers over a draft and 7 is
+structurally the ceiling.
 
 ## Languages
 
@@ -53,13 +62,23 @@ An onboarding popup explains the rules in **French**, **English** and **Arabic**
 
 - **The wheel decides** — you can't choose which era shows up. Maybe you get Bouderbala's Wydad of 1978/79, maybe you get CODM Meknès.
 - **Scarcity** — legends are locked globally by person across all their seasons. Tagnaouti appears in five squads; you only get one of them.
-- **Calibrated rarity** — the simulation is tuned by Monte Carlo (40,000 seasons per data point):
+- **Calibrated rarity** — the simulation is tuned by Monte Carlo (60,000 seasons
+  per data point) against the team strengths a real draft actually produces.
+  Measured over 6,000 simulated drafts, the median XI is **TSS ~80**, p90 ~82,
+  and even flawless drafting tops out near **86**:
 
 | Team strength | Odds of a perfect 30-0-0 season |
 |---|---|
-| 80 (good draft) | ~0% |
-| 85 (very good) | ~0.6% |
-| 90 (dream XI) | ~11% |
+| 78 (weak draft) | ~3% |
+| 80 (median draft) | ~10% |
+| 82 (good draft) | **~20% — one win in five** |
+| 84 (excellent) | ~29% |
+| 86 (elite) | ~36% |
+
+Two ceilings had to be lifted to make this reachable: the per-match win cap was
+0.96 (0.96³⁰ caps any XI at 29%) and the draw floor was 0.03 (0.97³⁰ caps
+everyone at 40%). They are now 0.99 and 0.02. All six knobs live at the top of
+`js/modules/simulation.js`.
 
 ## The database
 

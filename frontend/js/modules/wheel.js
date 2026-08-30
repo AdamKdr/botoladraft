@@ -31,17 +31,24 @@ const PITCH_W = 400, PITCH_H = 520;
 // ne donnent que ~26% de chances de tomber sur une équipe icon.
 // On applique donc un multiplicateur côté client pour remonter le ratio.
 //
-// Taux icon mesurés par simulation (20 000 drafts) :
-//                       ×1     ×2     ×3
-//   1ère roue          26%    41%    51%   <- correspond au calcul statique
-//   moyenne sur l'XI   23%    34%    41%
-//   icons par XI       2.5    3.8    4.5
-// Le taux moyen est plus bas que celui de la 1ère roue car le plafond
-// MAX_CLUB_APPEARANCES épuise les icons en fin de draft : il n'y a que
-// ~5 clubs icon (WAC/RCA/FAR/MAS/RSB) contre 16 clubs pour la saison
-// actuelle, donc les icons sortent du pool deux fois plus vite.
+// Distribution mesurée sur 30 000 drafts simulés (équipes icon par XI de 11) :
+//
+//               ×1.0    ×1.2  ← réglage actuel
+//   moyenne      2.2     2.5
+//   0 icon        7%      4%
+//   1 icon       22%     17%
+//   2 icon       33%     30%   ← le cas le plus fréquent
+//   3 icon       25%     29%
+//   4 icon       11%     15%
+//   5 icon        2%      4%
+//   6 icon      0.2%     0.6%
+//
+// Donc : 2 équipes icon la plupart du temps, et un draft chanceux peut
+// monter à 5 ou 6. Le plafond MAX_CLUB_APPEARANCES interdit de dépasser ~7 :
+// il n'y a que 5 clubs icon (WAC/RCA/FAR/MAS/RSB) contre 16 clubs actuels,
+// donc les icons sortent du pool deux fois plus vite que les autres.
 // Changer ICON_WEIGHT_MULTIPLIER suffit à rééquilibrer (1 = poids DB brut).
-const ICON_WEIGHT_MULTIPLIER = 3;
+const ICON_WEIGHT_MULTIPLIER = 1.2;
 
 function isIconEntry(entry) {
   const s = entry?.seasons;
@@ -491,10 +498,17 @@ function renderSquad(team, season, players) {
   const pos = targetPosition;
   if (!pos) return;
 
-  let list = getAvailablePlayers(players, pos);
+  // On affiche TOUT l'effectif, pas seulement le poste ciblé : les joueurs du
+  // poste viennent en tête et sont sélectionnables, les autres suivent sous un
+  // séparateur, grisés et non cliquables (on voit le club, pas juste un créneau).
+  const roster   = getRosterPlayers(players);
+  const eligible = roster.filter(p => p.position === pos);
+  const others   = roster.filter(p => p.position !== pos);
 
-  // Mode Expert : ordre aléatoire, sinon la liste trierait les notes par ordre décroissant
-  list = state.expert ? shuffle(list) : [...list].sort((a, b) => b.overall_rating - a.overall_rating);
+  const list = [
+    ...sortForDraft(eligible).map(p => ({ p, locked: false })),
+    ...orderByPosition(others).map(p => ({ p, locked: true })),
+  ];
 
   const title = document.getElementById('squad-title');
   title.innerHTML = `<strong>${escapeHtml(team.name)}</strong> · ${escapeHtml(season.label)}
@@ -524,13 +538,25 @@ function renderSquad(team, season, players) {
   const playerList = document.getElementById('player-list');
   playerList.innerHTML = '';
 
-  if (list.length === 0) {
-    playerList.innerHTML = `<p class="empty-list-msg">Aucun ${pos} disponible dans cet effectif.</p>`;
+  if (eligible.length === 0) {
+    const msg = document.createElement('p');
+    msg.className = 'empty-list-msg';
+    msg.textContent = `Aucun ${pos} disponible dans cet effectif.`;
+    playerList.appendChild(msg);
   }
 
-  for (const player of list) {
+  let dividerAdded = false;
+  for (const { p: player, locked } of list) {
+    if (locked && !dividerAdded) {
+      const sep = document.createElement('div');
+      sep.className = 'roster-divider';
+      sep.textContent = 'Autres postes';
+      playerList.appendChild(sep);
+      dividerAdded = true;
+    }
+
     const card = document.createElement('div');
-    card.className = 'player-card';
+    card.className = 'player-card' + (locked ? ' wrong-pos' : '');
     // Mode expert : note masquée pendant le draft
     const ratingHtml = state.expert
       ? `<span class="player-rating rating-hidden">??</span>`
@@ -545,7 +571,13 @@ function renderSquad(team, season, players) {
       </div>
       ${ratingHtml}
     `;
-    card.addEventListener('click', () => handlePlayerPick(player));
+    if (locked) {
+      // Non sélectionnable : aucun handler, et le CSS neutralise le pointeur.
+      card.setAttribute('aria-disabled', 'true');
+      card.title = `${player.position} — pas au poste ${pos}`;
+    } else {
+      card.addEventListener('click', () => handlePlayerPick(player));
+    }
     playerList.appendChild(card);
   }
 
@@ -607,6 +639,32 @@ function handlePlayerPick(player) {
 }
 
 // ─── Helpers ──────────────────────────────────────────────
+
+// Ordre d'affichage de l'effectif, du gardien vers l'attaque
+const ROSTER_ORDER = ['GK', 'LB', 'CB', 'RB', 'CDM', 'CM', 'CAM', 'LW', 'RW', 'ST'];
+
+// Tri d'un groupe de joueurs. En mode Expert on mélange : le tri par note
+// divulguerait les ratings que le mode est justement censé cacher.
+function sortForDraft(group) {
+  return state.expert
+    ? shuffle(group)
+    : [...group].sort((a, b) => b.overall_rating - a.overall_rating);
+}
+
+// Effectif complet hors poste ciblé : regroupé par poste, dans l'ordre du terrain
+function orderByPosition(players) {
+  const groups = new Map();
+  for (const p of players) {
+    if (!groups.has(p.position)) groups.set(p.position, []);
+    groups.get(p.position).push(p);
+  }
+  const keys = [
+    ...ROSTER_ORDER.filter(k => groups.has(k)),
+    ...[...groups.keys()].filter(k => !ROSTER_ORDER.includes(k)),
+  ];
+  return keys.flatMap(k => sortForDraft(groups.get(k)));
+}
+
 function getRemainingSlots() {
   const slots = { ...state.formation.slots };
   for (const pick of state.xi) if (slots[pick.position] !== undefined) slots[pick.position]--;
@@ -619,6 +677,14 @@ function getRemainingSlots() {
 function getAvailablePlayers(players, pos) {
   return players.filter(p =>
     p.position === pos &&
+    !state.usedPlayerIds.has(p.id) &&
+    !state.usedPlayerNames.has(normName(p.name))
+  );
+}
+
+// Tout l'effectif encore draftable (verrou global par personne, tous postes)
+function getRosterPlayers(players) {
+  return players.filter(p =>
     !state.usedPlayerIds.has(p.id) &&
     !state.usedPlayerNames.has(normName(p.name))
   );

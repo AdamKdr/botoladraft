@@ -2,6 +2,27 @@
 
 const TOTAL_MATCHES = 30;
 
+// ─── Difficulty tuning ────────────────────────────────────
+// Calibrated by Monte Carlo (60k seasons per data point) against the TSS a
+// real draft actually produces. Measured over 6k simulated drafts: with best
+// play the median XI is TSS ~80, p90 ~82, and even a perfect draft tops out
+// near 86. The old calibration quoted "TSS 90 → 11%", a score nobody can
+// reach — at the TSS people actually get, 30-0-0 won ~0.00% of the time.
+//
+// Also note the two ceilings: P_WIN_CAP used to be 0.96 (0.96^30 = 29%, so a
+// flawless XI could never beat ~29%) and P_DRAW_FLOOR 0.03 (0.97^30 = 40%,
+// capping any team's odds of avoiding a draw). Both raised/lowered.
+//
+// Current curve — opponents 61–75, +0–4 after matchday 24:
+//   TSS 78 (weak)   →  3%      TSS 82 (good)  → 20%   ← "1 win in 5"
+//   TSS 80 (median) → 10%      TSS 86 (elite) → 36%
+const OPPONENT_MIN      = 61;
+const OPPONENT_SPREAD   = 14;
+const LATE_SEASON_BONUS = 4;
+const SIGMOID_K         = 0.30;
+const P_WIN_CAP         = 0.99;
+const P_DRAW_FLOOR      = 0.02;
+
 // ─── Positional weights for TSS ───────────────────────────
 const POS_WEIGHTS = {
   GK:  0.12,
@@ -97,10 +118,10 @@ function simulateSeason(tss) {
   const matches = [];
 
   for (let i = 1; i <= TOTAL_MATCHES; i++) {
-    // Calibré (MC 40k saisons) : adversaires 68–84, fin de saison plus dure (+0–5).
-    // Grandes équipes plus rares : TSS 90 → ~11% de 30-0-0 · TSS 85 → ~0,6% · TSS 80 → ~0%
-    const opponentBase = 68 + rand() * 16;
-    const lateBonus    = i > 24 ? rand() * 5 : 0;
+    // Adversaires 61–75, fin de saison plus dure (+0–4). Voir le bloc de
+    // calibration en haut de fichier pour la courbe de difficulté mesurée.
+    const opponentBase = OPPONENT_MIN + rand() * OPPONENT_SPREAD;
+    const lateBonus    = i > 24 ? rand() * LATE_SEASON_BONUS : 0;
     const opp          = opponentBase + lateBonus;
 
     const { result, goalsFor, goalsAgainst } = simulateMatch(tss, opp, i);
@@ -115,14 +136,13 @@ function simulateSeason(tss) {
 function simulateMatch(tss, oppStrength) {
   const delta = tss - oppStrength;
 
-  // Sigmoid k=0.30 (recalibrée avec le nouvel éventail d'adversaires)
-  let pWin  = sigmoid(delta, 0.30);
-  let pLoss = sigmoid(-delta, 0.30);
-  let pDraw = clamp(1 - pWin - pLoss, 0.03, 0.38);
+  let pWin  = sigmoid(delta, SIGMOID_K);
+  let pLoss = sigmoid(-delta, SIGMOID_K);
+  let pDraw = clamp(1 - pWin - pLoss, P_DRAW_FLOOR, 0.38);
 
-  pWin  = clamp(pWin,  0.05, 0.96);
+  pWin  = clamp(pWin,  0.05, P_WIN_CAP);
   pLoss = clamp(pLoss, 0.01, 0.80);
-  pDraw = clamp(1 - pWin - pLoss, 0.03, 0.38);
+  pDraw = clamp(1 - pWin - pLoss, P_DRAW_FLOOR, 0.38);
 
   const total = pWin + pDraw + pLoss;
   pWin  /= total;
