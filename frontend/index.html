@@ -31,6 +31,7 @@
   </style>
   <link rel="stylesheet" href="css/main.css" />
   <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/leaderboard.css" />
 
   <!-- Google AdSense — REMPLACER ca-pub-XXXXXXXXXXXXXXXX par votre identifiant
        éditeur (16 chiffres) avant de soumettre le site à l'examen. Faites un
@@ -174,6 +175,7 @@
 
       <button id="btn-start" class="btn-primary">Lancer le Défi</button>
       <button id="btn-howto" class="link-btn">Comment jouer ? · How to play? · كيف تلعب؟</button>
+      <button id="btn-leaderboard" class="link-btn">🏆 Classement · Leaderboard · التصنيف</button>
     </div>
 
     <!-- Espace publicitaire : volontairement placé sous le bloc de jeu, à
@@ -276,9 +278,25 @@
     </div>
   </div>
 
+  <!-- SCREEN: Leaderboard -->
+  <div id="screen-leaderboard" class="screen">
+    <div class="screen-header">
+      <h2 id="lb-title">Classement</h2>
+    </div>
+    <div id="lb-tabs" class="lb-tabs" role="group" aria-label="Onglets du classement">
+      <button type="button" id="lb-tab-perfect" class="lb-tab active" data-tab="perfect">Saisons parfaites</button>
+      <button type="button" id="lb-tab-best" class="lb-tab" data-tab="best">Meilleures saisons</button>
+      <button type="button" id="lb-tab-tss" class="lb-tab" data-tab="tss">XI les plus forts</button>
+    </div>
+    <p id="lb-summary" class="lb-summary hidden"></p>
+    <div id="lb-rows" class="lb-rows"></div>
+    <button id="btn-lb-back" class="btn-secondary" style="width:100%;margin-top:12px">← Accueil</button>
+  </div>
+
   <footer class="site-footer">
     <nav class="site-footer-inner" aria-label="Liens du site">
       <a href="index.html">Accueil</a>
+      <a href="index.html#classement">Classement</a>
       <a href="how-to-play.html">Comment jouer</a>
       <a href="seasons.html">Les saisons icônes</a>
       <a href="about.html">À propos</a>

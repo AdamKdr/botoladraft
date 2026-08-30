@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Politique de confidentialité · 30-0-0 | Le Défi Botola</title>
-  <meta name="description" content="Comment 30-0-0 utilise les cookies, Google AdSense et les données techniques. Aucun compte, aucune inscription, aucune donnée personnelle vendue." />
+  <meta name="description" content="Comment 30-0-0 utilise les cookies, Google AdSense, les comptes joueurs optionnels et les données techniques. Aucune donnée personnelle vendue." />
   <meta name="theme-color" content="#0A0F0D" />
   <link rel="canonical" href="https://www.30-0-0.site/privacy.html" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -48,10 +48,12 @@
       <p class="doc-updated">Dernière mise à jour : 30 août 2026</p>
 
       <div class="doc-note">
-        <p><strong>En bref :</strong> 30-0-0 ne demande aucune inscription, ne crée aucun
-        compte et ne vend aucune donnée personnelle. Le jeu mémorise simplement vos
-        préférences dans votre navigateur. Des cookies publicitaires sont déposés par
-        Google — uniquement après votre accord explicite.</p>
+        <p><strong>En bref :</strong> 30-0-0 se joue sans inscription et ne vend
+        aucune donnée personnelle. Le jeu mémorise vos préférences dans votre
+        navigateur. La création d'un compte joueur est <strong>facultative</strong> :
+        elle sert uniquement à afficher votre pseudo dans les classements
+        (adresse e-mail + pseudo, rien d'autre). Des cookies publicitaires sont
+        déposés par Google — uniquement après votre accord explicite.</p>
       </div>
 
       <section class="doc-section">
@@ -64,20 +66,29 @@
 
       <section class="doc-section">
         <h2>2. Données que nous collectons</h2>
-        <p><strong>Nous ne collectons aucune donnée d'identité.</strong> Il n'y a ni
-        formulaire d'inscription, ni compte utilisateur, ni newsletter, ni paiement.</p>
-        <p>Deux catégories d'informations sont néanmoins traitées :</p>
+        <p><strong>Vous pouvez jouer sans jamais créer de compte.</strong> L'inscription
+        est facultative et ne sert qu'aux classements. Quatre catégories
+        d'informations sont traitées :</p>
         <ul>
           <li><strong>Préférences locales</strong> — la langue choisie, le mode de jeu
-          (Normal / Expert) et votre choix en matière de cookies sont enregistrés dans
-          le stockage local de votre navigateur (<code>localStorage</code>). Ces données
-          ne quittent jamais votre appareil et vous pouvez les effacer à tout moment
-          depuis les réglages de votre navigateur.</li>
+          (Normal / Expert), votre session de connexion éventuelle et votre choix en
+          matière de cookies sont enregistrés dans le stockage local de votre navigateur
+          (<code>localStorage</code>). Ces données ne quittent jamais votre appareil et
+          vous pouvez les effacer à tout moment depuis les réglages de votre navigateur.</li>
           <li><strong>Données techniques automatiques</strong> — comme presque tous les
           sites, nous recevons passivement votre adresse IP, le type et la version de
           votre navigateur, la page consultée et la date de la visite. Ces informations
           transitent par notre hébergeur et, si vous y avez consenti, par nos
           partenaires publicitaires.</li>
+          <li><strong>Données de compte (facultatif)</strong> — si vous créez un compte
+          joueur : votre adresse e-mail, le pseudo choisi, et les données de connexion
+          techniques associées (horodatage, adresse IP) traitées par Supabase Auth, notre
+          fournisseur d'authentification. Aucune autre information n'est demandée — pas
+          de nom, pas de numéro de téléphone, pas de profil de réseau social.</li>
+          <li><strong>Résultats de jeu</strong> — chaque saison simulée est enregistrée
+          (formation, victoires / nuls / défaites, force de l'équipe). Sans compte, cette
+          entrée reste anonyme et ne permet pas de vous identifier ; avec un compte,
+          elle est associée à votre pseudo pour apparaître dans les classements.</li>
         </ul>
       </section>
 
@@ -119,9 +130,11 @@
           <li><strong>Hébergement :</strong> Cloudflare Pages, qui distribue les fichiers
           du site depuis son réseau mondial et peut conserver des journaux techniques
           (adresse IP, horodatage).</li>
-          <li><strong>Données de jeu :</strong> la base des effectifs est servie par
-          Supabase via une clé anonyme en lecture seule. Aucune donnée personnelle
-          n'y est enregistrée.</li>
+          <li><strong>Données de jeu :</strong> la base des effectifs et les résultats
+          des saisons simulées sont servis par Supabase. Les résultats sont anonymes
+          tant que vous n'avez pas de compte ; avec un compte, ils sont associés à votre
+          profil. L'authentification des comptes (e-mail, pseudo) est également gérée
+          par Supabase (Supabase Auth).</li>
         </ul>
       </section>
 
@@ -130,7 +143,11 @@
         <p>Vos préférences locales restent dans votre navigateur jusqu'à ce que vous les
         supprimiez. Les journaux techniques de l'hébergeur sont conservés pour une durée
         limitée, à des fins de sécurité et de diagnostic. Les cookies publicitaires
-        suivent les durées de conservation propres à Google.</p>
+        suivent les durées de conservation propres à Google. Les résultats de jeu
+        anonymes peuvent être conservés sans limite — ils ne permettent pas de vous
+        identifier. Les données de compte sont conservées le temps de l'existence du
+        compte et supprimées sur simple demande via la <a href="contact.html">page
+        Contact</a>.</p>
       </section>
 
       <section class="doc-section">
@@ -140,10 +157,12 @@
         notamment au titre du RGPD (Union européenne, Royaume-Uni), de la loi marocaine
         09-08 relative à la protection des données à caractère personnel, et du CCPA
         (Californie).</p>
-        <p>Ce site ne détenant aucune donnée nominative, l'exercice de ces droits passe
-        principalement par votre navigateur (suppression du stockage local et des
-        cookies) et par les outils de Google listés à la section 3. Pour toute demande,
-        écrivez-nous via la <a href="contact.html">page Contact</a>.</p>
+        <p>Si vous jouez sans compte, l'exercice de ces droits passe principalement par
+        votre navigateur (suppression du stockage local et des cookies) et par les
+        outils de Google listés à la section 3. Si vous avez un compte, vous pouvez
+        demander l'accès à vos données, leur rectification ou la suppression complète
+        du compte et des résultats associés via la
+        <a href="contact.html">page Contact</a>.</p>
       </section>
 
       <section class="doc-section">
@@ -151,7 +170,8 @@
         <p>30-0-0 n'est pas destiné aux enfants de moins de 13 ans et ne collecte pas
         sciemment d'informations les concernant. Le site ne demande aucune date de
         naissance et n'utilise pas la publicité ciblée par centres d'intérêt à
-        destination des mineurs.</p>
+        destination des mineurs. La création d'un compte nécessitant une adresse
+        e-mail, elle n'est pas prévue pour les moins de 13 ans.</p>
       </section>
 
       <section class="doc-section">
@@ -174,9 +194,11 @@
       <p class="doc-updated">Last updated: 30 August 2026</p>
 
       <div class="doc-note">
-        <p><strong>In short:</strong> 30-0-0 requires no sign-up, creates no account and
-        sells no personal data. The game only remembers your preferences in your
-        browser. Advertising cookies are set by Google — and only after you give
+        <p><strong>In short:</strong> 30-0-0 is played without any sign-up and sells no
+        personal data. The game only remembers your preferences in your browser.
+        Creating a player account is <strong>optional</strong>: its only purpose is to
+        show your username on the leaderboards (email address + username, nothing
+        else). Advertising cookies are set by Google — and only after you give
         explicit consent.</p>
       </div>
 
@@ -190,18 +212,27 @@
 
       <section class="doc-section">
         <h2>2. Information we collect</h2>
-        <p><strong>We collect no identifying information.</strong> There is no
-        registration form, no user account, no newsletter and no payment.</p>
-        <p>Two kinds of information are still processed:</p>
+        <p><strong>You can play without ever creating an account.</strong> Signing up is
+        optional and only serves the leaderboards. Four kinds of information are
+        processed:</p>
         <ul>
           <li><strong>Local preferences</strong> — your chosen language, game mode
-          (Normal / Expert) and cookie choice are stored in your browser
-          (<code>localStorage</code>). They never leave your device and you can clear
-          them at any time from your browser settings.</li>
+          (Normal / Expert), your login session if any and your cookie choice are
+          stored in your browser (<code>localStorage</code>). They never leave your
+          device and you can clear them at any time from your browser settings.</li>
           <li><strong>Automatic technical data</strong> — like nearly every website, we
           passively receive your IP address, browser type and version, the page visited
           and the time of the visit. This passes through our host and, if you consent,
           our advertising partners.</li>
+          <li><strong>Account data (optional)</strong> — if you create a player account:
+          your email address, your chosen username, and the associated technical
+          sign-in data (timestamp, IP address) processed by Supabase Auth, our
+          authentication provider. No other information is requested — no name, no
+          phone number, no social network profile.</li>
+          <li><strong>Game results</strong> — every simulated season is recorded
+          (formation, wins / draws / losses, team strength). Without an account the
+          entry stays anonymous and cannot identify you; with an account it is linked
+          to your username so it can appear on the leaderboards.</li>
         </ul>
       </section>
 
@@ -238,8 +269,11 @@
         <ul>
           <li><strong>Hosting:</strong> Cloudflare Pages, which serves the site's files
           from its global network and may keep technical logs (IP address, timestamp).</li>
-          <li><strong>Game data:</strong> the squad database is served by Supabase
-          through a read-only anonymous key. No personal data is stored there.</li>
+          <li><strong>Game data:</strong> the squad database and the recorded seasons
+          are served by Supabase. Results stay anonymous as long as you have no
+          account; with an account they are linked to your profile. Account
+          authentication (email, username) is also handled by Supabase (Supabase
+          Auth).</li>
         </ul>
       </section>
 
@@ -247,7 +281,10 @@
         <h2>6. How long we keep things</h2>
         <p>Your local preferences stay in your browser until you delete them. Our host's
         technical logs are kept for a limited period for security and diagnostic
-        purposes. Advertising cookies follow Google's own retention periods.</p>
+        purposes. Advertising cookies follow Google's own retention periods. Anonymous
+        game results may be kept indefinitely — they cannot identify you. Account data
+        is kept for as long as the account exists and is deleted upon simple request
+        via the <a href="contact.html">Contact page</a>.</p>
       </section>
 
       <section class="doc-section">
@@ -256,17 +293,19 @@
         erasure, restriction and objection — notably under the GDPR (European Union,
         United Kingdom), Morocco's Law 09-08 on the protection of personal data, and
         the CCPA (California).</p>
-        <p>Because this site holds no personal records, exercising those rights mostly
-        happens in your own browser (clearing local storage and cookies) and through the
-        Google tools listed in section 3. For any request, use the
-        <a href="contact.html">Contact page</a>.</p>
+        <p>If you play without an account, exercising those rights mostly happens in
+        your own browser (clearing local storage and cookies) and through the Google
+        tools listed in section 3. If you have an account, you can request access,
+        correction or complete deletion of the account and its linked results through
+        the <a href="contact.html">Contact page</a>.</p>
       </section>
 
       <section class="doc-section">
         <h2>8. Children</h2>
         <p>30-0-0 is not directed at children under 13 and does not knowingly collect
         information about them. The site never asks for a date of birth and does not use
-        interest-based advertising aimed at minors.</p>
+        interest-based advertising aimed at minors. Because creating an account requires
+        an email address, accounts are not intended for children under 13.</p>
       </section>
 
       <section class="doc-section">
@@ -288,9 +327,11 @@
       <p class="doc-updated">آخر تحديث: 30 أغسطس 2026</p>
 
       <div class="doc-note">
-        <p><strong>باختصار:</strong> لا يتطلب موقع ٣٠-٠-٠ أي تسجيل، ولا ينشئ أي حساب،
-        ولا يبيع أي بيانات شخصية. يحفظ الموقع تفضيلاتك في متصفحك فقط. أما ملفات تعريف
-        الارتباط الإعلانية فتضعها Google — وذلك بعد موافقتك الصريحة فقط.</p>
+        <p><strong>باختصار:</strong> يمكن لعب ٣٠-٠-٠ دون أي تسجيل، ولا يبيع الموقع أي
+        بيانات شخصية. يحفظ الموقع تفضيلاتك في متصفحك فقط. إنشاء حساب لاعب
+        <strong>اختياري</strong>، والغرض منه إظهار اسمك في التصنيفات فقط
+        (البريد الإلكتروني + اسم اللاعب، لا شيء غير ذلك). أما ملفات تعريف الارتباط
+        الإعلانية فتضعها Google — وذلك بعد موافقتك الصريحة فقط.</p>
       </div>
 
       <section class="doc-section">
@@ -303,16 +344,24 @@
 
       <section class="doc-section">
         <h2>2. البيانات التي نجمعها</h2>
-        <p><strong>لا نجمع أي بيانات تعريفية.</strong> لا يوجد نموذج تسجيل ولا حساب
-        مستخدم ولا رسالة إخبارية ولا مدفوعات.</p>
-        <p>ومع ذلك، تتم معالجة نوعين من المعلومات:</p>
+        <p><strong>يمكنك اللعب دون إنشاء أي حساب.</strong> التسجيل اختياري، والغرض منه
+        التصنيفات فقط. وتتم معالجة أربعة أنواع من المعلومات:</p>
         <ul>
           <li><strong>التفضيلات المحلية</strong> — اللغة المختارة وطريقة اللعب (عادي /
-          خبير) وخيارك بشأن ملفات تعريف الارتباط، تُحفظ في متصفحك. ولا تخرج هذه
-          البيانات من جهازك أبداً، ويمكنك حذفها في أي وقت من إعدادات المتصفح.</li>
+          خبير) وجلسة الاتصال إن وُجدت وخيارك بشأن ملفات تعريف الارتباط، تُحفظ في
+          متصفحك. ولا تخرج هذه البيانات من جهازك أبداً، ويمكنك حذفها في أي وقت من
+          إعدادات المتصفح.</li>
           <li><strong>بيانات تقنية تلقائية</strong> — كأغلب المواقع، نتلقى بشكل سلبي
           عنوان IP ونوع المتصفح وإصداره والصفحة التي زرتها ووقت الزيارة. تمرّ هذه
           المعلومات عبر شركة الاستضافة، وعبر شركائنا الإعلانيين إن وافقت على ذلك.</li>
+          <li><strong>بيانات الحساب (اختياري)</strong> — إذا أنشأت حساب لاعب: بريدك
+          الإلكتروني واسم اللاعب الذي اخترته، وبيانات الاتصال التقنية المرتبطة به
+          (التوقيت، عنوان IP)، وتعالجها Supabase Auth، مزوّد المصادقة لدينا. ولا يُطلب
+          أي معلومات أخرى — لا الاسم الحقيقي ولا رقم الهاتف ولا حسابات التواصل
+          الاجتماعي.</li>
+          <li><strong>نتائج اللعب</strong> — يُسجَّل كل موسم تتم محاكاته (التشكيلة
+          والانتصارات والتعادلات والهزائم وقوة الفريق). وبدون حساب، يبقى هذا السجل
+          مجهولاً ولا يسمح بالتعرف عليك؛ ومع حساب، يُربط باسمك ليظهر في التصنيفات.</li>
         </ul>
       </section>
 
@@ -349,8 +398,10 @@
         <ul>
           <li><strong>الاستضافة:</strong> Cloudflare Pages، التي توزّع ملفات الموقع عبر
           شبكتها العالمية وقد تحتفظ بسجلات تقنية (عنوان IP، التوقيت).</li>
-          <li><strong>بيانات اللعبة:</strong> تُقدَّم قاعدة بيانات التشكيلات عبر Supabase
-          بمفتاح مجهول للقراءة فقط. ولا تُخزَّن فيها أي بيانات شخصية.</li>
+          <li><strong>بيانات اللعبة:</strong> تُقدَّم قاعدة بيانات التشكيلات ونتائج
+          المواسم المُحاكاة عبر Supabase. تبقى النتائج مجهولة ما لم يكن لديك حساب؛
+          ومع حساب، تُرتبط بملفك الشخصي. كما تتولى Supabase (Supabase Auth) إدارة
+          مصادقة الحسابات (البريد الإلكتروني واسم اللاعب).</li>
         </ul>
       </section>
 
@@ -358,7 +409,10 @@
         <h2>6. مدة الاحتفاظ</h2>
         <p>تبقى تفضيلاتك المحلية في متصفحك حتى تحذفها. وتُحتفظ بالسجلات التقنية لشركة
         الاستضافة لفترة محدودة لأغراض الأمن والتشخيص. أما ملفات تعريف الارتباط
-        الإعلانية فتخضع لمدد الاحتفاظ الخاصة بـ Google.</p>
+        الإعلانية فتخضع لمدد الاحتفاظ الخاصة بـ Google. ويمكن الاحتفاظ بنتائج اللعب
+        المجهولة دون أجل محدّد — فهي لا تسمح بالتعرف عليك. أما بيانات الحساب فتُحفظ
+        مدة وجود الحساب وتُحذف بمجرد الطلب عبر
+        <a href="contact.html">صفحة الاتصال</a>.</p>
       </section>
 
       <section class="doc-section">
@@ -367,16 +421,19 @@
         وخاصة بموجب اللائحة العامة لحماية البيانات (الاتحاد الأوروبي والمملكة المتحدة)،
         والقانون المغربي 09-08 المتعلق بحماية البيانات الشخصية، وقانون خصوصية المستهلك
         في كاليفورنيا.</p>
-        <p>ولأن هذا الموقع لا يحتفظ بأي بيانات شخصية، فإن ممارسة هذه الحقوق تتم أساساً
-        عبر متصفحك (حذف التخزين المحلي وملفات تعريف الارتباط) وعبر أدوات Google المذكورة
-        في القسم 3. لأي طلب، استخدم <a href="contact.html">صفحة الاتصال</a>.</p>
+        <p>إذا كنت تلعب دون حساب، فإن ممارسة هذه الحقوق تتم أساساً عبر متصفحك (حذف
+        التخزين المحلي وملفات تعريف الارتباط) وعبر أدوات Google المذكورة في القسم 3. أما
+        إذا كان لديك حساب، فيمكنك طلب الاطلاع على بياناتك أو تصحيحها أو حذف الحساب
+        ونتائجه المرتبطة به نهائياً عبر
+        <a href="contact.html">صفحة الاتصال</a>.</p>
       </section>
 
       <section class="doc-section">
         <h2>8. الأطفال</h2>
         <p>لا يستهدف موقع ٣٠-٠-٠ الأطفال دون 13 سنة، ولا يجمع عن قصد أي معلومات عنهم.
         ولا يطلب الموقع تاريخ الميلاد ولا يستخدم إعلانات موجّهة بالاهتمامات تستهدف
-        القاصرين.</p>
+        القاصرين. ولأن إنشاء حساب يتطلب بريداً إلكترونياً، فهو غير موجّه لمن هم دون
+        13 سنة.</p>
       </section>
 
       <section class="doc-section">
@@ -397,6 +454,7 @@
   <footer class="site-footer">
     <nav class="site-footer-inner" aria-label="Liens du site">
       <a href="index.html">Accueil</a>
+      <a href="index.html#classement">Classement</a>
       <a href="how-to-play.html">Comment jouer</a>
       <a href="seasons.html">Les saisons icônes</a>
       <a href="about.html">À propos</a>

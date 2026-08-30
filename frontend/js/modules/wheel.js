@@ -2,7 +2,7 @@
 // la roue tourne POUR CE POSTE, puis on choisit un joueur de ce poste.
 import { fetchWheelEntries, fetchPlayersBySeason } from './database.js';
 import { state }     from '../main.js';
-import { showToast } from './ui.js';
+import { showToast } from './toast.js';
 
 // ─── Module state ─────────────────────────────────────────
 let allEntries      = [];
@@ -485,8 +485,9 @@ function renderSeasonCard(team, season) {
   badge.textContent      = team.short_name;
   badge.style.background = team.primary_color || 'var(--red)';
   document.getElementById('season-title').textContent = season.label;
-  document.getElementById('season-meta').textContent  = season.achievements?.length
-    ? season.achievements.join(' · ')
+  const achievements = Array.isArray(season.achievements) ? season.achievements : null;
+  document.getElementById('season-meta').textContent  = achievements && achievements.length
+    ? achievements.join(' · ')
     : `${season.year_start}/${season.year_end}`;
   card.classList.remove('hidden');
   card.classList.add('card-reveal');

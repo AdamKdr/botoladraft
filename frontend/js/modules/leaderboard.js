@@ -1,0 +1,251 @@
+// leaderboard.js — écran Classement : saisons parfaites, meilleures
+// saisons, XI les plus forts. Lit game_sessions via PostgREST
+// (jointure profiles pour les pseudos), dégrade proprement si la
+// migration 002 n'est pas encore appliquée.
+
+import { showScreen } from './ui.js';
+import { showToast }  from './toast.js';
+import {
+  fetchPerfectSeasons,
+  fetchBestSeasons,
+  fetchTopTSS,
+} from './database.js';
+import { getUser } from './auth.js';
+
+// ─── i18n ─────────────────────────────────────────────────
+const STR = {
+  fr: {
+    title: 'Classement',
+    tab_perfect: 'Saisons parfaites',
+    tab_best: 'Meilleures saisons',
+    tab_tss: 'XI les plus forts',
+    col_player: 'Joueur',
+    col_result: 'Saison',
+    col_tss: 'TSS',
+    col_when: 'Date',
+    anonymous: 'Anonyme',
+    empty_perfect: 'Aucune saison 30-0-0 pour l\'instant. Sois le premier !',
+    empty: 'Pas encore de saisons ici — lance une partie !',
+    unavailable: 'Classement indisponible pour le moment.',
+    loading: 'Chargement…',
+    back: '← Accueil',
+    perfect_summary: '{n} saison(s) parfaite(s) · {p} joueur(s)',
+    pts: 'pts',
+    you: 'Toi',
+  },
+  en: {
+    title: 'Leaderboard',
+    tab_perfect: 'Perfect seasons',
+    tab_best: 'Best seasons',
+    tab_tss: 'Strongest XIs',
+    col_player: 'Player',
+    col_result: 'Season',
+    col_tss: 'TSS',
+    col_when: 'Date',
+    anonymous: 'Anonymous',
+    empty_perfect: 'No perfect 30-0-0 season yet. Be the first!',
+    empty: 'No seasons here yet — start a run!',
+    unavailable: 'Leaderboard unavailable right now.',
+    loading: 'Loading…',
+    back: '← Home',
+    perfect_summary: '{n} perfect season(s) · {p} player(s)',
+    pts: 'pts',
+    you: 'You',
+  },
+  ar: {
+    title: 'التصنيف',
+    tab_perfect: 'المواسم الكاملة',
+    tab_best: 'أفضل المواسم',
+    tab_tss: 'أقوى التشكيلات',
+    col_player: 'اللاعب',
+    col_result: 'الموسم',
+    col_tss: 'القوة',
+    col_when: 'التاريخ',
+    anonymous: 'مجهول',
+    empty_perfect: 'لا يوجد موسم 30-0-0 كامل بعد. كن الأول!',
+    empty: 'لا مواسم هنا بعد — ابدأ لعبة!',
+    unavailable: 'التصنيف غير متاح حالياً.',
+    loading: 'جارٍ التحميل…',
+    back: '← الرئيسية',
+    perfect_summary: '{n} موسم كامل · {p} لاعبين',
+    pts: 'نقطة',
+    you: 'أنت',
+  },
+};
+
+function currentLang() {
+  try {
+    const l = localStorage.getItem('30-0-0.lang');
+    if (l === 'en' || l === 'ar' || l === 'fr') return l;
+  } catch { /* mode privé */ }
+  return 'fr';
+}
+function t(key) {
+  const d = STR[currentLang()];
+  return (d && d[key]) || STR.fr[key] || key;
+}
+
+function isRTL() { return currentLang() === 'ar'; }
+
+function fmtDate(iso) {
+  try {
+    return new Intl.DateTimeFormat(currentLang() === 'ar' ? 'ar-MA' : currentLang(),
+      { day: 'numeric', month: 'short' }).format(new Date(iso));
+  } catch { return (iso || '').slice(0, 10); }
+}
+
+// ─── État ─────────────────────────────────────────────────
+let activeTab = 'perfect';
+let lastRows  = null;
+
+const FETCHERS = {
+  perfect: fetchPerfectSeasons,
+  best:    fetchBestSeasons,
+  tss:     fetchTopTSS,
+};
+
+// ─── Rendu ────────────────────────────────────────────────
+function el(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function playerName(row) {
+  const name = row.profiles && row.profiles.username;
+  return name || t('anonymous');
+}
+
+function renderRows(rows) {
+  const box = document.getElementById('lb-rows');
+  const summary = document.getElementById('lb-summary');
+  box.replaceChildren();
+  box.setAttribute('dir', isRTL() ? 'rtl' : 'ltr');
+  box.classList.toggle('lb-rows-best', activeTab === 'best');
+
+  // Ligne de résumé (onglet parfait uniquement)
+  if (activeTab === 'perfect' && summary) {
+    if (rows.length) {
+      const players = new Set(rows.filter(r => r.profiles).map(r => r.profiles.username)).size;
+      summary.textContent = t('perfect_summary')
+        .replace('{n}', String(rows.length))
+        .replace('{p}', String(players));
+      summary.classList.remove('hidden');
+    } else {
+      summary.classList.add('hidden');
+    }
+  } else if (summary) {
+    summary.classList.add('hidden');
+  }
+
+  if (!rows.length) {
+    const empty = el('p', 'lb-empty', activeTab === 'perfect' ? t('empty_perfect') : t('empty'));
+    box.appendChild(empty);
+    return;
+  }
+
+  const me = getUser();
+  rows.forEach((row, i) => {
+    const line = el('div', 'lb-row');
+    if (me && row.user_id === me.id) line.classList.add('lb-me');
+
+    const rank = el('span', 'lb-rank', String(i + 1));
+    const name = el('span', 'lb-name', playerName(row));
+    if (me && row.user_id === me.id) name.textContent += ` · ${t('you')}`;
+
+    if (activeTab === 'tss' || activeTab === 'perfect') {
+      const tss = el('span', 'lb-tss', row.tss != null ? Number(row.tss).toFixed(1) : '—');
+      const when = el('span', 'lb-when', fmtDate(row.created_at));
+      line.append(rank, name, tss, when);
+    } else {
+      // Onglet « meilleures saisons » : W-D-L + points
+      const res = el('span', 'lb-result',
+        `${row.final_wins}-${row.final_draws}-${row.final_losses} · ${row.points != null ? row.points : '—'} ${t('pts')}`);
+      const tss = el('span', 'lb-tss', row.tss != null ? Number(row.tss).toFixed(1) : '—');
+      const when = el('span', 'lb-when', fmtDate(row.created_at));
+      line.append(rank, name, res, tss, when);
+    }
+    box.appendChild(line);
+  });
+}
+
+function renderError() {
+  const box = document.getElementById('lb-rows');
+  const summary = document.getElementById('lb-summary');
+  if (summary) summary.classList.add('hidden');
+  box.replaceChildren();
+  box.appendChild(el('p', 'lb-empty lb-error', t('unavailable')));
+}
+
+function renderLoading() {
+  const box = document.getElementById('lb-rows');
+  box.replaceChildren();
+  box.appendChild(el('p', 'lb-empty', t('loading')));
+}
+
+// ─── Chargement ───────────────────────────────────────────
+async function loadTab(tab) {
+  activeTab = tab;
+  renderTabs();
+  renderLoading();
+  try {
+    const rows = await FETCHERS[tab]();
+    lastRows = rows;
+    renderRows(rows);
+  } catch (e) {
+    console.warn('Leaderboard load failed:', e.message);
+    lastRows = null;
+    renderError();
+  }
+}
+
+function renderTabs() {
+  document.querySelectorAll('#lb-tabs .lb-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === activeTab);
+    b.setAttribute('aria-pressed', String(b.dataset.tab === activeTab));
+  });
+}
+
+// ─── Ouverture de l'écran ─────────────────────────────────
+export function openLeaderboard() {
+  showScreen('screen-leaderboard');
+  applyLabels();
+  // Recharge si premier affichage ou erreur précédente
+  const box = document.getElementById('lb-rows');
+  if (!lastRows || !box.children.length || box.querySelector('.lb-error')) {
+    loadTab(activeTab);
+  }
+}
+
+// Libellés trilingues (le HTML statique est en français par défaut)
+function applyLabels() {
+  const setTitle = (id, key) => {
+    const n = document.getElementById(id);
+    if (n) n.textContent = t(key);
+  };
+  setTitle('lb-title', 'title');
+  setTitle('lb-tab-perfect', 'tab_perfect');
+  setTitle('lb-tab-best', 'tab_best');
+  setTitle('lb-tab-tss', 'tab_tss');
+  setTitle('btn-lb-back', 'back');
+}
+
+// ─── Init ─────────────────────────────────────────────────
+export function initLeaderboard() {
+  const tabs = document.getElementById('lb-tabs');
+  if (tabs) {
+    tabs.addEventListener('click', (e) => {
+      const b = e.target.closest('.lb-tab');
+      if (b && b.dataset.tab !== activeTab) loadTab(b.dataset.tab);
+    });
+  }
+  const back = document.getElementById('btn-lb-back');
+  if (back) back.addEventListener('click', () => showScreen('screen-landing'));
+
+  // Bouton « Voir le classement » de l'écran résultats
+  document.addEventListener('30-0-0:open-leaderboard', openLeaderboard);
+
+  // Lien d'ancrage : index.html#classement
+  if (location.hash === '#classement') openLeaderboard();
+}

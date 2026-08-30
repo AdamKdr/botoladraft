@@ -1,0 +1,241 @@
+/* leaderboard.css — comptes joueurs + classement.
+   Palette et rayons hérités de main.css (:root). */
+
+/* ═══ 1. Pastille compte (coin haut-droit) ═══════════════ */
+.account-chip {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 150;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 60vw;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.account-chip:hover { border-color: var(--gold); background: var(--surface-2); }
+.account-chip.logged { border-color: rgba(212, 160, 23, 0.45); color: var(--gold-light); }
+
+@media (max-width: 640px) {
+  /* Économie de place : pastille icône seule quand déconnecté */
+  .account-chip:not(.logged) { font-size: 0; gap: 0; padding: 8px 11px; }
+}
+
+/* ═══ 2. Modale compte ═══════════════════════════════════ */
+.auth-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 210; /* au-dessus de la modale règles (200) */
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(4, 8, 6, 0.82);
+}
+.auth-modal.show { display: flex; }
+
+.auth-card {
+  position: relative;
+  width: min(420px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 28px 24px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.auth-x {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: 6px;
+}
+.auth-x:hover { color: var(--text); }
+
+.auth-title { margin: 0 0 18px; font-size: 1.25rem; color: var(--text); }
+
+.auth-view.hidden { display: none; }
+
+.auth-field { display: block; margin-bottom: 14px; }
+.auth-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.auth-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.auth-input:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.auth-hint { margin: -6px 0 14px; font-size: 0.8rem; color: var(--text-muted); }
+
+.auth-submit { width: 100%; margin-top: 4px; }
+
+.auth-links { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.auth-link {
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.88rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  padding: 0;
+  text-align: start;
+  align-self: flex-start;
+}
+[dir="rtl"] .auth-link { align-self: flex-end; }
+.auth-link:hover { color: var(--gold); }
+
+.auth-msg {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+.auth-msg.hidden { display: none; }
+.auth-msg-error {
+  background: rgba(193, 39, 45, 0.12);
+  border: 1px solid rgba(193, 39, 45, 0.4);
+  color: #ff9a9e;
+}
+.auth-msg-info {
+  background: rgba(10, 138, 72, 0.12);
+  border: 1px solid rgba(10, 138, 72, 0.45);
+  color: #7fe0a8;
+}
+
+.auth-who { margin: 0 0 8px; font-size: 1rem; color: var(--text); }
+.auth-who-mail { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 18px; }
+
+/* ═══ 3. Écran Classement ════════════════════════════════ */
+#screen-leaderboard { max-width: 720px; margin: 0 auto; }
+
+.lb-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.lb-tab {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.lb-tab:hover { color: var(--text); }
+.lb-tab.active {
+  color: var(--gold-light);
+  border-color: var(--gold);
+  background: rgba(212, 160, 23, 0.08);
+}
+
+.lb-summary {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.lb-summary.hidden { display: none; }
+
+.lb-rows { display: flex; flex-direction: column; gap: 6px; }
+
+.lb-row {
+  display: grid;
+  grid-template-columns: 2.2rem 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 0.92rem;
+}
+/* Onglet « meilleures saisons » : colonne résultat en plus */
+.lb-rows.lb-rows-best .lb-row { grid-template-columns: 2.2rem minmax(0,1fr) auto auto auto; }
+
+.lb-row.lb-me { border-color: rgba(212, 160, 23, 0.55); background: rgba(212, 160, 23, 0.07); }
+
+.lb-rank {
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+}
+.lb-row:nth-child(1) .lb-rank { color: var(--gold-light); }
+.lb-row:nth-child(2) .lb-rank { color: #c9d1d9; }
+.lb-row:nth-child(3) .lb-rank { color: #cd7f32; }
+
+.lb-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.lb-result { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.lb-tss    { color: var(--gold-light); font-variant-numeric: tabular-nums; }
+.lb-when   { color: var(--text-muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+
+.lb-empty {
+  margin: 0;
+  padding: 28px 16px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  text-align: center;
+}
+.lb-error { color: #ff9a9e; border-color: rgba(193, 39, 45, 0.4); }
+
+/* ═══ 4. Cartes compte de l'écran résultats ══════════════ */
+.claim-card {
+  margin-top: 20px;
+  padding: 18px 16px;
+  border: 1px solid rgba(212, 160, 23, 0.45);
+  border-radius: var(--radius-lg);
+  background: rgba(212, 160, 23, 0.06);
+}
+.claim-title { margin: 0 0 8px; font-size: 1.05rem; color: var(--gold-light); }
+.claim-body  { margin: 0 0 14px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; }
+.claim-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.claim-actions .btn-primary   { flex: 1 1 160px; }
+.claim-actions .btn-secondary { flex: 1 1 140px; }
+
+.saved-as-line {
+  margin-top: 18px;
+  font-size: 0.88rem;
+  color: var(--green-light);
+  text-align: center;
+}

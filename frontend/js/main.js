@@ -3,6 +3,8 @@ import { initWheelScreen }     from './modules/wheel.js';
 import { initXIScreen }        from './modules/squad.js';
 import { runSimulation, computeTSS } from './modules/simulation.js';
 import { showResults, showScreen }   from './modules/ui.js';
+import { initAuthUI }                  from './modules/auth-ui.js';
+import { initLeaderboard, openLeaderboard } from './modules/leaderboard.js';
 
 // ─── Global game state ───────────────────────────────
 export const state = {
@@ -64,6 +66,11 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && rulesModal.classList.contains('show')) closeRules();
 });
 document.getElementById('btn-howto').addEventListener('click', openRules);
+
+// ─── Comptes + classement ────────────────────────────────
+initAuthUI();
+initLeaderboard();
+document.getElementById('btn-leaderboard').addEventListener('click', openLeaderboard);
 
 setLang(detectLang());
 // Première visite uniquement

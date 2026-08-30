@@ -95,6 +95,44 @@ everyone at 40%). They are now 0.99 and 0.02. All six knobs live at the top of
 - **RS Berkane 2024/25** — the historic league + Confederation Cup double
 - …plus all 16 current Botola Pro squads for 2025/26.
 
+## Accounts & leaderboards
+
+Every completed season is already recorded in `game_sessions`. Playing stays
+100% anonymous by default — but a player can optionally create an account so
+their runs carry a username instead of "Anonyme".
+
+- **Accounts** — Supabase Auth (email + password), called straight over REST in
+  `js/modules/auth.js` (no SDK, consistent with the rest of the codebase).
+  Sign-up passes the chosen username as user metadata; a SQL trigger
+  (`on_auth_user_created`) creates the matching `profiles` row, so every account
+  always has a public profile. Usernames are unique (3–20 chars).
+- **Leaderboard** (`🏆 Classement`, also at `index.html#classement`) — three
+  tabs: perfect 30-0-0 seasons, best seasons by points, and strongest XIs by
+  TSS. Anonymous runs show as "Anonyme", so the board is alive from day one;
+  your own rows are highlighted.
+- **Claim your season** — after a run, signed-out players get a card offering
+  to create an account so their *future* seasons appear under their name.
+- **Auth-aware data access** — `database.js` sends the player's own JWT instead
+  of the anon key when signed in, which is what lets RLS attribute a session to
+  its owner (`user_id = auth.uid()`).
+
+### ⚠️ One-time database migration (owner action)
+
+The schema changes live in `seed/002-auth-leaderboard.sql` and **cannot be
+applied through the REST API** — open Supabase → SQL Editor and run the file.
+It is idempotent (safe to re-run) and adds: the `profiles` table, the
+`user_id` / `tss` / `points` columns on `game_sessions` (backfilled from
+existing rows), the auto-profile trigger, leaderboard indexes, and RLS policies.
+
+Until it is run, the game behaves exactly as before: sessions still save
+(the client falls back to the legacy payload if the new columns are missing)
+and the leaderboard shows a clean "unavailable" state instead of errors.
+
+Also check **Authentication → Providers → Email → "Confirm email"** in
+Supabase: it is on by default, so new players must click a confirmation link
+before signing in. Supabase's built-in sender is rate-limited to a few emails
+per hour on the free plan — for instant sign-ups you can turn it off.
+
 ## Run it locally
 
 Requires Node.js. The frontend is a static site that talks directly to Supabase — no build step, no backend server needed in production.
@@ -119,14 +157,20 @@ frontend/            Static game — vanilla JS ES modules, no framework
 ├── 404.html robots.txt sitemap.xml ads.txt
 ├── favicon.svg
 ├── css/
-│   ├── main.css     Mobile-first, dark theme (game)
-│   └── pages.css    Footer, ad slots, consent banner, static pages
+│   ├── main.css           Mobile-first, dark theme (game)
+│   ├── pages.css          Footer, ad slots, consent banner, static pages
+│   └── leaderboard.css    Account chip, auth modal, leaderboard screen
 └── js/
     ├── main.js           Game state + screen flow
     ├── consent.js        Cookie consent gate — the only thing that loads ads
     ├── pages.js          Language switcher for static pages
     └── modules/
-        ├── database.js   Supabase REST client (anon key — public by design)
+        ├── config.js     Supabase URL + anon key (shared, no circular imports)
+        ├── auth.js       Accounts: signup / login / refresh / logout (REST)
+        ├── auth-ui.js    Account chip, auth modal, "claim your season" card
+        ├── leaderboard.js Leaderboard screen: perfect / best / strongest XIs
+        ├── toast.js      Shared toast (extracted from ui.js)
+        ├── database.js   Supabase REST client (auth-aware)
         ├── formation.js  Formation picker with SVG mini-pitches
         ├── wheel.js      Weighted wheel, drum animation, live pitch with
         │                 clickable positions driving the draft
@@ -158,8 +202,11 @@ The seed is idempotent (fixed UUIDs + `ON CONFLICT DO NOTHING`) and safe to re-r
 ## Security model
 
 - The **anon key** ships in the frontend — that's the Supabase design. Row Level Security is verified (real-row probes): anonymous users can **read** game data and **insert** game sessions, nothing else. No updates, no deletes, no tampering.
+- **With an account**, sessions are attributed: the insert policy requires `user_id = auth.uid()`, so a signed-in player can only write runs under their own id. Anonymous inserts must have `user_id = null`.
+- `profiles` is world-readable (leaderboards need the usernames) but only its owner may write a row.
 - The **service key** lives only in `.env`, which is gitignored.
 - All DB-rendered strings are HTML-escaped as defense-in-depth.
+- **Leaderboard integrity is soft by design:** the simulation runs client-side, so a determined cheater could POST a fabricated result directly to the REST endpoint. Sanity CHECKs (0–30 for each result, TSS 0–100, points 0–90) block garbage, but this is a fan game, not an e-sport. Server-side re-simulation via an Edge Function is the upgrade path if it ever matters.
 
 ## Deployment
 
@@ -217,9 +264,10 @@ the gate interface (`window.consent`) is already isolated for that.
 ## Roadmap
 
 - [x] Deploy (Cloudflare Pages, static)
+- [x] Leaderboard from `game_sessions` (with optional accounts)
 - [ ] More icon eras: Raja 1997/98, WAC 2017/18, MAS 1984/85…
-- [ ] Leaderboard from `game_sessions`
 - [ ] Shareable season links
+- [ ] "My seasons" filter on the leaderboard
 
 ---
 

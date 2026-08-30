@@ -1,22 +1,14 @@
 // ui.js — STEP 7: screen switching, toast, full results screen
 import { saveSession } from './database.js';
+import { getUser } from './auth.js';
+import { buildResultsAuthCard } from './auth-ui.js';
+import { showToast } from './toast.js';
 
 // ─── Screen router ────────────────────────────────────────
 export function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   window.scrollTo(0, 0);
-}
-
-// ─── Toast ────────────────────────────────────────────────
-export function showToast(msg, duration = 2800) {
-  const existing = document.querySelector('.toast');
-  if (existing) existing.remove();
-  const el = document.createElement('div');
-  el.className   = 'toast';
-  el.textContent = msg;
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), duration);
 }
 
 // ─── Results screen ───────────────────────────────────────
@@ -52,7 +44,12 @@ export function showResults(result, state) {
   // 8 — Share button wiring
   wireShare(result, state);
 
+  // 8bis — Carte compte : « revendique ta saison » (anonyme) ou
+  //        confirmation d'enregistrement au pseudo (connecté).
+  container.appendChild(buildResultsAuthCard());
+
   // 9 — Save session to Supabase (non-blocking)
+  const me = getUser();
   saveSession({
     formation_id:     state.formation.id,
     selected_xi:      result.xi.map(p => ({
@@ -72,7 +69,11 @@ export function showResults(result, state) {
     final_losses:   result.losses,
     final_position: result.position,
     achieved_30_0_0: result.achieved,
-  });
+    // Colonnes « classement » (migration 002) — saveSession retombe
+    // sur l'ancien format si elles n'existent pas encore côté base.
+    tss:    Math.round(result.tss * 100) / 100,
+    points: result.points,
+  }, me ? me.id : null);
 
   // 10 — Celebration if 30-0-0
   if (result.achieved) triggerCelebration();
