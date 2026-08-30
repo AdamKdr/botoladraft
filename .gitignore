@@ -13,3 +13,6 @@ desktop.ini
 
 # Wrangler local dev state (cache KV, etc.)
 .wrangler/
+
+# Sauvegardes locales de données (jamais committées)
+_backup_*.json

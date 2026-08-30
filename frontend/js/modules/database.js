@@ -115,10 +115,14 @@ function pickId(rows) {
 // auth.users(id), pas profiles.id (les deux pointent vers auth.users,
 // mais PostgREST a besoin du lien direct). Sans lui : erreur PGRST200.
 // On résout donc les pseudos en deux temps — voir attachUsernames().
+//
+// Règle produit : le classement est réservé aux comptes. On ne
+// renvoie QUE les saisons attribuées (user_id non nul) — une saison
+// anonyme n'y figure plus.
 const LB_SELECT = 'user_id,final_wins,final_draws,final_losses,final_position,achieved_30_0_0,created_at,tss,points';
 
 function lbUrl(order, extra = '') {
-  return `game_sessions?select=${LB_SELECT}${extra}&order=${order}&limit=100`;
+  return `game_sessions?select=${LB_SELECT}&user_id=not.is.null${extra}&order=${order}&limit=100`;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

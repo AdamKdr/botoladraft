@@ -1,7 +1,7 @@
 // ui.js — STEP 7: screen switching, toast, full results screen
 import { saveSession } from './database.js';
-import { getUser } from './auth.js';
-import { buildResultsAuthCard } from './auth-ui.js';
+import { getUser, onChange as onAuthChange } from './auth.js';
+import { buildResultsAuthCard, openAuth } from './auth-ui.js';
 import { showToast } from './toast.js';
 
 // ─── Screen router ────────────────────────────────────────
@@ -28,6 +28,7 @@ const SHARE_STR = {
     share:         'Partager ma saison',
     share_other:   'Partager cette saison',
     share_pending: 'Partage…',
+    share_locked:  '🔐 Crée un compte pour partager',
     toast_link:    'Lien copié — colle-le sur WhatsApp ✓',
     toast_text:    'Résultat copié — colle-le sur WhatsApp ✓',
     toast_fail:    'Copie impossible sur ce navigateur',
@@ -40,6 +41,7 @@ const SHARE_STR = {
     share:         'Share my season',
     share_other:   'Share this season',
     share_pending: 'Sharing…',
+    share_locked:  '🔐 Create an account to share',
     toast_link:    'Link copied — paste it on WhatsApp ✓',
     toast_text:    'Result copied — paste it on WhatsApp ✓',
     toast_fail:    'Copying is not supported on this browser',
@@ -52,6 +54,7 @@ const SHARE_STR = {
     share:         'شارك موسمي',
     share_other:   'شارك هذا الموسم',
     share_pending: 'جارٍ المشاركة…',
+    share_locked:  '🔐 أنشئ حساباً للمشاركة',
     toast_link:    'تم نسخ الرابط — الصقه في واتساب ✓',
     toast_text:    'تم نسخ النتيجة — الصقها في واتساب ✓',
     toast_fail:    'لا يمكن النسخ في هذا المتصفح',
@@ -75,10 +78,17 @@ function st(key) {
 //   shareUrl  — URL de partage connue d'avance (mode saison partagée).
 //   urlForId  — (id) => URL, appelé dès que la sauvegarde a rendu un id.
 //   shared    — true = saison d'un autre joueur (bandeau + pas de carte compte).
+//
+// Règle produit : le classement et le lien de partage sont réservés
+// aux comptes. Un joueur anonyme voit ses résultats mais sa saison
+// n'est PAS enregistrée — elle le sera s'il crée son compte depuis
+// cet écran (pendingAuthSave ci-dessous), ce qui est toute
+// l'incitation à s'inscrire.
 export function showResults(result, state, opts = {}) {
   const options = { save: true, shareUrl: null, urlForId: null, shared: false, ...opts };
   const container = document.getElementById('results-container');
   container.innerHTML = '';
+  pendingAuthSave = null;
 
   // 1 — Headline
   container.appendChild(buildHeadline(result));
@@ -105,54 +115,99 @@ export function showResults(result, state, opts = {}) {
   container.appendChild(buildSectionTitle(`XI · ${result.formation}`));
   container.appendChild(buildXIRecap(result.xi));
 
-  // 8 — Share button wiring
-  wireShare(result, options.shareUrl, options.urlForId, options.shared);
+  // 8 — Share button wiring.
+  //     Sans compte (et hors saison partagée) : le bouton devient
+  //     une invitation à s'inscrire au lieu de partager.
+  const me = options.save ? getUser() : null;
+  const gateShare = options.save && !me;
+  wireShare(result, options.shareUrl, options.urlForId, options.shared, gateShare);
 
   // 8bis — Saison d'un autre joueur : bandeau explicatif.
   //        Sinon : carte compte « revendique ta saison ».
   if (options.shared) {
     container.appendChild(buildSharedBanner(result));
   } else {
-    container.appendChild(buildResultsAuthCard());
+    const slot = document.createElement('div');
+    slot.id = 'results-auth-slot';
+    slot.appendChild(buildResultsAuthCard());
+    container.appendChild(slot);
   }
 
-  // 9 — Save session to Supabase (best-effort)
-  if (options.save) {
-    const me = getUser();
-    saveSession({
-      formation_id:     state.formation.id,
-      selected_xi:      result.xi.map(p => ({
-        player_id:  p.player.id,
-        position:   p.position,
-        season_id:  p.season_id,
-      })),
-      simulation_result: {
-        tss:          result.tss,
-        goalsFor:     result.goalsFor,
-        goalsAgainst: result.goalsAgainst,
-        topScorer:    result.topScorer.player.name,
-        bestPlayer:   result.bestPlayer.player.name,
-      },
-      final_wins:     result.wins,
-      final_draws:    result.draws,
-      final_losses:   result.losses,
-      final_position: result.position,
-      achieved_30_0_0: result.achieved,
-      // Colonnes « classement » (migration 002) — saveSession retombe
-      // sur l'ancien format si elles n'existent pas encore côté base.
-      tss:    Math.round(result.tss * 100) / 100,
-      points: result.points,
-    }, me ? me.id : null).then((id) => {
+  // 9 — Save session to Supabase (best-effort).
+  //     Compte requis : sans lui, on garde la saison sous le coude
+  //     (pendingAuthSave) et on l'enregistre si le joueur s'inscrit
+  //     depuis cet écran. S'il repart jouer, elle est perdue — c'est
+  //     voulu : le classement ne se remplit que de saisons signées.
+  if (options.save && me) {
+    const payload = buildSessionPayload(result, state);
+    saveSession(payload, me.id).then((id) => {
       // L'id permet de fabriquer le lien partageable ; sans lui on
       // garde un partage texte-only plutôt que de bloquer le bouton.
       if (id && options.urlForId) setShareUrl(options.urlForId(id));
       else enableShare();
     });
+  } else if (options.save) {
+    pendingAuthSave = {
+      payload: buildSessionPayload(result, state),
+      urlForId: options.urlForId,
+    };
   }
 
   // 10 — Celebration if 30-0-0
   if (result.achieved) triggerCelebration();
 }
+
+function buildSessionPayload(result, state) {
+  return {
+    formation_id:     state.formation.id,
+    selected_xi:      result.xi.map(p => ({
+      player_id:  p.player.id,
+      position:   p.position,
+      season_id:  p.season_id,
+    })),
+    simulation_result: {
+      tss:          result.tss,
+      goalsFor:     result.goalsFor,
+      goalsAgainst: result.goalsAgainst,
+      topScorer:    result.topScorer.player.name,
+      bestPlayer:   result.bestPlayer.player.name,
+    },
+    final_wins:     result.wins,
+    final_draws:    result.draws,
+    final_losses:   result.losses,
+    final_position: result.position,
+    achieved_30_0_0: result.achieved,
+    // Colonnes « classement » (migration 002) — saveSession retombe
+    // sur l'ancien format si elles n'existent pas encore côté base.
+    tss:    Math.round(result.tss * 100) / 100,
+    points: result.points,
+  };
+}
+
+// Saison terminée en mode anonyme, en attente d'un compte.
+// Enregistrée dès que le joueur s'inscrit/se connecte — tant qu'il
+// est encore sur l'écran des résultats.
+let pendingAuthSave = null;
+
+onAuthChange(async (session) => {
+  if (!session || !pendingAuthSave) return;
+  const { payload, urlForId } = pendingAuthSave;
+  pendingAuthSave = null;
+
+  // Il a quitté l'écran des résultats : on ne sauvegarde pas
+  // une saison derrière son dos.
+  const stillOnResults = document.getElementById('screen-results')
+    ?.classList.contains('active');
+  if (!stillOnResults) return;
+
+  const id = await saveSession(payload, session.user.id);
+  if (id && urlForId) setShareUrl(urlForId(id));
+  else enableShare();
+
+  // La carte « crée un compte » devient « saison enregistrée ».
+  const slot = document.getElementById('results-auth-slot');
+  if (slot) slot.replaceChildren(buildResultsAuthCard());
+});
 
 // Le nombre de buts n'est pas stocké dans simulation_result : une
 // saison partagée affiche donc le nom du buteur sans le total.
@@ -360,7 +415,7 @@ function buildSectionTitle(text) {
 // sauvegarde échoue, on réactive un partage texte sans lien.
 let shareState = { result: null, url: null, shared: false };
 
-function wireShare(result, shareUrl = null, urlForId = null, shared = false) {
+function wireShare(result, shareUrl = null, urlForId = null, shared = false, gated = false) {
   const btn = document.getElementById('btn-share');
   if (!btn) return;
 
@@ -369,6 +424,15 @@ function wireShare(result, shareUrl = null, urlForId = null, shared = false) {
   // cloneNode + replaceChild : annule les handlers d'une partie précédente
   const fresh = btn.cloneNode(true);
   btn.parentNode.replaceChild(fresh, btn);
+
+  // Pas de compte : le bouton n'embarque aucun lien (la saison n'est
+  // pas enregistrée). Il ouvre l'inscription — c'est la seule façon
+  // d'obtenir un lien de partage.
+  if (gated) {
+    fresh.textContent = st('share_locked');
+    fresh.addEventListener('click', () => openAuth('signup'));
+    return;
+  }
 
   if (shareUrl) {
     setShareUrl(shareUrl);
