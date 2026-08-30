@@ -279,6 +279,9 @@ function selectPosition(pos) {
 
   document.getElementById('squad-display')?.classList.add('hidden');
   document.getElementById('season-card')?.classList.add('hidden');
+  // Vider la liste : sinon les cartes de l'effectif précédent restent dans
+  // le DOM (masquées mais toujours cliquables par script / lecteur d'écran).
+  document.getElementById('player-list')?.replaceChildren();
   const drum = document.getElementById('drum-reel');
   if (drum) drum.textContent = '?';
 
@@ -551,7 +554,11 @@ function renderSquad(team, season, players) {
 
 // ─── Player pick ──────────────────────────────────────────
 function handlePlayerPick(player) {
-  if (!targetPosition) return;
+  // Il faut un poste ciblé ET un tirage en cours. Sans le garde sur
+  // currentEntry, un clic sur une carte périmée (liste de l'effectif
+  // précédent, ou poste auto-ciblé après le 10e choix) plantait sur
+  // "Cannot read properties of null (reading 'seasons')".
+  if (!targetPosition || !currentEntry) return;
 
   const pos = targetPosition;
 
@@ -575,6 +582,7 @@ function handlePlayerPick(player) {
 
   document.getElementById('squad-display').classList.add('hidden');
   document.getElementById('season-card').classList.add('hidden');
+  document.getElementById('player-list').replaceChildren();
   const drum = document.getElementById('drum-reel');
   if (drum) drum.textContent = '?';
 
