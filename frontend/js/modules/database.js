@@ -120,6 +120,41 @@ export function fetchTopTSS() {
   return supabaseFetch(lbUrl('tss.desc.nullslast'));
 }
 
+// ─── Admin (tableau de bord) ───────────────────────────────
+// Fonctions SQL définies par 003-admin.sql. Elles vérifient
+// elles-mêmes le rôle admin côté serveur (SECURITY DEFINER), donc
+// même si quelqu'un appelait l'URL à la main, il se ferait
+// refuser.
+//
+// PGRST202 / 42883 = fonction absente : la migration n'est pas
+// encore appliquée. L'appelant bascule alors sur un repli.
+export const ADMIN_RPC_MISSING = /PGRST202|42883/;
+
+export async function callRpc(name, params = {}) {
+  return supabaseFetch(`rpc/${name}`, {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+}
+
+// Repli : lit directement la table (déjà lisible par tous pour le
+// classement) et laisse le client agréger. Volontairement limité
+// aux colonnes d'avant la migration, avec repli sur un jeu de
+// colonnes encore plus ancien si `user_id` n'existe pas.
+export async function fetchSessionsForStats(limit = 1000) {
+  const base = 'id,player_name,formation_id,final_wins,final_draws,final_losses,final_position,achieved_30_0_0,created_at';
+  const url = (sel) =>
+    `game_sessions?select=${sel}&order=created_at.desc&limit=${limit}`;
+  try {
+    return await supabaseFetch(url(`user_id,${base}`));
+  } catch (e) {
+    if (/PGRST204|42703/.test(e.message)) {
+      return supabaseFetch(url(base));
+    }
+    throw e;
+  }
+}
+
 // Disponibilité d'un pseudo (pré-vérification avant inscription).
 export async function isUsernameAvailable(username) {
   const rows = await supabaseFetch(

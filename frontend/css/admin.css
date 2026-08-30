@@ -1,0 +1,389 @@
+/* ============================================================
+   admin.css — tableau de bord d'administration.
+   Reprend les tokens de pages.css (thème sombre du site).
+   Chargé après pages.css sur admin.html uniquement.
+   ============================================================ */
+
+/* Le tableau de bord a besoin de plus de largeur que les pages
+   de contenu (860 px) à cause des tableaux. */
+.page-main.admin-main {
+  max-width: 1080px;
+}
+
+/* ─── Titres ─────────────────────────────────────────────── */
+.admin-title {
+  font-size: 1.9rem;
+  font-weight: 700;
+  margin: 4px 0 2px;
+  letter-spacing: -0.02em;
+}
+
+.admin-subtitle {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  margin: 0 0 22px;
+}
+
+/* ─── Bandeau migration manquante ───────────────────────── */
+.admin-banner {
+  border: 1px solid rgba(212, 160, 23, 0.4);
+  background: rgba(212, 160, 23, 0.09);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  margin-bottom: 24px;
+  line-height: 1.55;
+}
+
+.admin-banner code {
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.86em;
+}
+
+/* ─── Cartes de statistiques ────────────────────────────── */
+.admin-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.admin-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+
+.admin-card-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--green-light);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-card-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ─── Blocs ─────────────────────────────────────────────── */
+.admin-block {
+  margin-bottom: 34px;
+}
+
+.admin-block > h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.admin-note {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  margin: 8px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Barres ────────────────────────────────────────────── */
+.admin-bar-row {
+  display: grid;
+  grid-template-columns: minmax(72px, 140px) 1fr 56px;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 0;
+}
+
+.admin-bar-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-bar-track {
+  height: 10px;
+  background: var(--surface-2);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.admin-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--green-light);
+  transition: width 0.35s ease;
+  min-width: 0;
+}
+
+.admin-bar-value {
+  font-size: 0.85rem;
+  text-align: right;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Tableaux ──────────────────────────────────────────── */
+.admin-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 9px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.admin-table th {
+  background: var(--surface);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.admin-rank {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  width: 44px;
+}
+
+.admin-rank-medal {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.admin-name {
+  color: var(--text);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-strong {
+  font-weight: 700;
+  color: var(--green-light);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-date {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.83rem;
+}
+
+.admin-empty {
+  color: var(--text-muted);
+  text-align: center;
+  padding: 24px 12px;
+  white-space: normal;
+}
+
+.admin-badge {
+  display: inline-block;
+  background: var(--gold);
+  color: #17130A;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  letter-spacing: 0.02em;
+}
+
+.admin-tag {
+  display: inline-block;
+  margin-left: 7px;
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 1px 6px;
+  border-radius: 99px;
+  vertical-align: middle;
+}
+
+/* ─── Actions ───────────────────────────────────────────── */
+.admin-actions {
+  text-align: right;
+}
+
+.admin-delete {
+  background: transparent;
+  border: 1px solid rgba(193, 39, 45, 0.55);
+  color: #E8757A;
+  border-radius: 6px;
+  padding: 4px 11px;
+  font-size: 0.78rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.admin-delete:hover {
+  background: rgba(193, 39, 45, 0.16);
+}
+
+.admin-delete.armed {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* ─── Barre d'outils ────────────────────────────────────── */
+.admin-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.admin-updated {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-btn {
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 7px 15px;
+  font-size: 0.86rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.admin-btn:hover {
+  background: var(--border-strong);
+}
+
+.admin-btn[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ─── Accès : connexion / refus ─────────────────────────── */
+.admin-gate,
+.admin-denied {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 26px 24px;
+  max-width: 440px;
+}
+
+.admin-gate h2,
+.admin-denied h2 {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+}
+
+.admin-gate p,
+.admin-denied p {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin: 0 0 18px;
+}
+
+.admin-field {
+  margin-bottom: 14px;
+}
+
+.admin-field label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+}
+
+.admin-field input {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 9px 11px;
+  font-size: 0.95rem;
+  font-family: inherit;
+}
+
+.admin-field input:focus {
+  outline: 2px solid var(--green-light);
+  outline-offset: 0;
+}
+
+.admin-error {
+  color: #E8757A;
+  font-size: 0.85rem;
+  min-height: 1.2em;
+  margin-bottom: 10px;
+}
+
+.admin-denied {
+  border-color: rgba(193, 39, 45, 0.45);
+}
+
+.admin-denied code {
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.86em;
+}
+
+/* ─── Chargement ────────────────────────────────────────── */
+.admin-loading {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  padding: 30px 0;
+}
+
+/* ─── Mobile ────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .admin-cards {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
+
+  .admin-card-value {
+    font-size: 1.4rem;
+  }
+
+  .admin-bar-row {
+    grid-template-columns: minmax(60px, 90px) 1fr 44px;
+    gap: 8px;
+  }
+}

@@ -133,6 +133,61 @@ Supabase: it is on by default, so new players must click a confirmation link
 before signing in. Supabase's built-in sender is rate-limited to a few emails
 per hour on the free plan — for instant sign-ups you can turn it off.
 
+## Admin dashboard
+
+`admin.html` is a private statistics and moderation console. It is **not**
+linked from the public footer, is excluded from `sitemap.xml`, and carries
+`meta robots noindex, nofollow` plus a `Disallow: /admin.html` line in
+`robots.txt`. The only entry point is a `⚙ Admin` chip that appears next to
+the account chip **only** for accounts holding the admin role.
+
+**How the role works.** The role lives in the JWT's `app_metadata`
+(`app_metadata.role = 'admin'`), not in a table column. Two reasons:
+
+- `app_metadata` is writable only through the admin API (service key). A user
+  calling `PUT /auth/v1/user` with `app_metadata` gets
+  `403 not_admin — Updating app_metadata requires admin privileges`, so
+  **self-promotion is impossible**.
+- The client can read the role by decoding the session token, with no extra
+  request, and it is exactly what Postgres/RLS sees.
+
+The client-side check is convenience only. The real gate is server-side:
+`admin_overview()` and `admin_delete_season()` are `SECURITY DEFINER` and
+raise `42501` unless `is_admin()` passes, so calling the RPC URL by hand gets
+the same refusal.
+
+**What it shows** — volume (seasons, 7 days, today, perfect 30-0-0, accounts,
+distinct names), averages and records, cumulative W/D/L, points distribution,
+14-day activity, most-played formations, a top 10, and the 25 latest seasons
+with **delete** (two-click confirm) for moderation.
+
+### ⚠️ Two migrations, in this order
+
+```bash
+# 1. Supabase → SQL Editor → run seed/002-auth-leaderboard.sql
+# 2. then run seed/003-admin.sql
+```
+
+`003-admin.sql` is idempotent. It adds `is_admin()`, `admin_overview()`,
+`admin_delete_season()`, an admin-only DELETE policy, and a backfill that
+creates missing `profiles` rows — which is what gives a profile to any account
+created *before* 002 was applied (the seed admin account, for instance).
+
+**Until 003 is applied the dashboard still works in a labelled degraded mode:**
+it computes the figures in the browser from the public `game_sessions` read,
+shows a banner, hides TSS and the formation breakdown, and disables moderation
+with an explicit "migration 003 required" message rather than failing silently.
+
+### Promoting another administrator
+
+```sql
+update auth.users
+   set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}'::jsonb
+ where email = 'someone@example.com';
+```
+
+The user must sign in again for their token to carry the new role.
+
 ## Run it locally
 
 Requires Node.js. The frontend is a static site that talks directly to Supabase — no build step, no backend server needed in production.
@@ -154,20 +209,24 @@ frontend/            Static game — vanilla JS ES modules, no framework
 ├── about.html       What the game is, who publishes it, disclaimers (FR/EN)
 ├── contact.html     Contact + rights/removal requests (FR/EN)
 ├── privacy.html     Privacy & cookie policy — Google-required wording (FR/EN/AR)
+├── admin.html       Private stats + moderation console (noindex, no ads)
 ├── 404.html robots.txt sitemap.xml ads.txt
 ├── favicon.svg
 ├── css/
 │   ├── main.css           Mobile-first, dark theme (game)
 │   ├── pages.css          Footer, ad slots, consent banner, static pages
-│   └── leaderboard.css    Account chip, auth modal, leaderboard screen
+│   ├── leaderboard.css    Account chip, auth modal, leaderboard screen
+│   └── admin.css          Admin dashboard (cards, bars, tables)
 └── js/
     ├── main.js           Game state + screen flow
     ├── consent.js        Cookie consent gate — the only thing that loads ads
     ├── pages.js          Language switcher for static pages
     └── modules/
         ├── config.js     Supabase URL + anon key (shared, no circular imports)
-        ├── auth.js       Accounts: signup / login / refresh / logout (REST)
+        ├── auth.js       Accounts: signup / login / refresh / logout (REST),
+        │                 plus JWT decoding for the admin role
         ├── auth-ui.js    Account chip, auth modal, "claim your season" card
+        ├── admin.js      Admin dashboard: gating, stats, moderation
         ├── leaderboard.js Leaderboard screen: perfect / best / strongest XIs
         ├── toast.js      Shared toast (extracted from ui.js)
         ├── database.js   Supabase REST client (auth-aware)
@@ -181,6 +240,8 @@ seed/                 Data pipeline
 ├── seed-data.json        Original template
 ├── generate-curations.js Generates seed-complete.sql from the curated squads
 ├── seed-complete.sql     13 icon squads — idempotent (fixed UUIDs)
+├── 002-auth-leaderboard.sql  profiles, user_id/tss/points, leaderboard RLS
+├── 003-admin.sql         is_admin(), admin_overview(), moderation RPC
 ├── apply-seed.js         Applies the seed via REST (needs service key in .env)
 └── test-parser.js        Validates the seed parser
 server.js             Minimal dev static server (binds 127.0.0.1)
@@ -204,6 +265,8 @@ The seed is idempotent (fixed UUIDs + `ON CONFLICT DO NOTHING`) and safe to re-r
 - The **anon key** ships in the frontend — that's the Supabase design. Row Level Security is verified (real-row probes): anonymous users can **read** game data and **insert** game sessions, nothing else. No updates, no deletes, no tampering.
 - **With an account**, sessions are attributed: the insert policy requires `user_id = auth.uid()`, so a signed-in player can only write runs under their own id. Anonymous inserts must have `user_id = null`.
 - `profiles` is world-readable (leaderboards need the usernames) but only its owner may write a row.
+- **Administration** is gated on `app_metadata.role = 'admin'`, which only the service key can write. The dashboard's client-side check is cosmetic: the `SECURITY DEFINER` functions re-check the role server-side and raise `42501` otherwise, and an admin-only DELETE policy backs them up.
+- Leaderboard scores are **soft by design** — the simulation runs in the browser, so a determined player can forge a result. The CHECK constraints (W/D/L 0–30, TSS 0–100, points 0–90) bound the damage; re-simulating server-side in an Edge Function is the upgrade path if cheating ever matters.
 - The **service key** lives only in `.env`, which is gitignored.
 - All DB-rendered strings are HTML-escaped as defense-in-depth.
 - **Leaderboard integrity is soft by design:** the simulation runs client-side, so a determined cheater could POST a fabricated result directly to the REST endpoint. Sanity CHECKs (0–30 for each result, TSS 0–100, points 0–90) block garbage, but this is a fan game, not an e-sport. Server-side re-simulation via an Edge Function is the upgrade path if it ever matters.
@@ -265,9 +328,11 @@ the gate interface (`window.consent`) is already isolated for that.
 
 - [x] Deploy (Cloudflare Pages, static)
 - [x] Leaderboard from `game_sessions` (with optional accounts)
+- [x] Admin dashboard: statistics + moderation
 - [ ] More icon eras: Raja 1997/98, WAC 2017/18, MAS 1984/85…
 - [ ] Shareable season links
 - [ ] "My seasons" filter on the leaderboard
+- [ ] Change-password screen in the account modal (currently reset-by-email only)
 
 ---
 

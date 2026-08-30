@@ -148,6 +148,44 @@ export async function requestPasswordReset(email) {
   await authFetch('/recover', { body: { email } });
 }
 
+// ─── Rôle administrateur ──────────────────────────────────
+// Le rôle vit dans les `app_metadata` du jeton
+// (app_metadata.role = 'admin'). Il n'est modifiable que depuis
+// l'API d'administration (clé service_role) : un joueur qui tente
+// d'écrire app_metadata reçoit 403 not_admin. Aucune
+// auto-promotion n'est donc possible côté client.
+//
+// On décode le jeton plutôt que de faire une requête : c'est
+// exactement ce que voit PostgREST, donc le verdict est le même
+// côté serveur et côté client.
+function decodeJwtPayload(token) {
+  const part = String(token).split('.')[1];
+  if (!part) return null;
+  const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
+  const bin = atob(b64 + pad);
+  // Passage par des octets + TextDecoder : un pseudo en arabe doit
+  // survivre à l'aller-retour, ce que atob() seul ne garantit pas.
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+// Claims du jeton courant, ou null si anonyme / jeton illisible.
+export function getClaims() {
+  if (!current || !current.access_token) return null;
+  try {
+    return decodeJwtPayload(current.access_token);
+  } catch {
+    return null; // jeton corrompu → on ne fait pas confiance
+  }
+}
+
+export function isAdmin() {
+  const claims = getClaims();
+  return !!(claims && claims.app_metadata && claims.app_metadata.role === 'admin');
+}
+
 // ─── Validation locale ────────────────────────────────────
 export function validUsername(u) {
   return typeof u === 'string' && /^[\p{L}\p{N}_.-]{3,20}$/u.test(u.trim());

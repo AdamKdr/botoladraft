@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Administration · 30-0-0 | Le Défi Botola</title>
+
+  <!-- Page privée : ni indexée, ni suivie par les robots. -->
+  <meta name="robots" content="noindex, nofollow" />
+
+  <meta name="theme-color" content="#0A0F0D" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+
+  <!-- Volontairement aucun script AdSense ici : c'est une page
+       d'administration, sans contenu public et sans publicité. -->
+</head>
+<body>
+
+  <header class="page-header">
+    <div class="page-header-inner">
+      <a class="page-brand" href="index.html">
+        <span class="page-brand-ar">٣٠-٠-٠</span>
+        <span class="page-brand-name">30-0-0</span>
+        <span class="page-brand-sub">Le Défi Botola</span>
+      </a>
+      <nav class="page-nav" aria-label="Navigation">
+        <a href="index.html"><span data-lang="fr">Jouer</span><span class="hidden" data-lang="en">Play</span></a>
+        <a href="index.html#classement"><span data-lang="fr">Classement</span><span class="hidden" data-lang="en">Leaderboard</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-main admin-main">
+
+    <div class="doc-lang" role="group" aria-label="Langue / Language">
+      <button type="button" data-lang="fr" class="active">FR</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+
+    <h1 class="admin-title">
+      <span data-lang="fr">Administration</span><span class="hidden" data-lang="en">Administration</span>
+    </h1>
+    <p class="admin-subtitle">
+      <span data-lang="fr">Statistiques du jeu et modération des saisons enregistrées.</span>
+      <span class="hidden" data-lang="en">Game statistics and moderation of recorded seasons.</span>
+    </p>
+
+    <!-- ══════════ Chargement ══════════ -->
+    <div id="admin-loading" class="admin-loading hidden">
+      <span data-lang="fr">Chargement des statistiques…</span>
+      <span class="hidden" data-lang="en">Loading statistics…</span>
+    </div>
+
+    <!-- ══════════ Erreur ══════════ -->
+    <div id="admin-error" class="admin-banner hidden" style="border-color: rgba(193, 39, 45, 0.5); background: rgba(193, 39, 45, 0.1);">
+      <strong>
+        <span data-lang="fr">Erreur</span><span class="hidden" data-lang="en">Error</span>
+      </strong>
+      — <span id="admin-error-text"></span>
+    </div>
+
+    <!-- ══════════ 1. Anonyme : formulaire ══════════ -->
+    <div id="admin-gate" class="admin-gate hidden">
+      <h2>
+        <span data-lang="fr">Connexion requise</span>
+        <span class="hidden" data-lang="en">Sign-in required</span>
+      </h2>
+      <p>
+        <span data-lang="fr">Connectez-vous avec un compte disposant du rôle administrateur.</span>
+        <span class="hidden" data-lang="en">Sign in with an account that holds the administrator role.</span>
+      </p>
+
+      <form id="admin-login-form" novalidate>
+        <div class="admin-error" id="admin-login-error"></div>
+
+        <div class="admin-field">
+          <label for="admin-email">
+            <span data-lang="fr">Adresse e-mail</span>
+            <span class="hidden" data-lang="en">Email address</span>
+          </label>
+          <input id="admin-email" type="email" autocomplete="username" spellcheck="false" />
+        </div>
+
+        <div class="admin-field">
+          <label for="admin-password">
+            <span data-lang="fr">Mot de passe</span>
+            <span class="hidden" data-lang="en">Password</span>
+          </label>
+          <input id="admin-password" type="password" autocomplete="current-password" />
+        </div>
+
+        <button id="admin-login-submit" class="admin-btn" type="submit">
+          <span data-lang="fr">Se connecter</span>
+          <span class="hidden" data-lang="en">Sign in</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- ══════════ 2. Connecté, mais pas admin ══════════ -->
+    <div id="admin-denied" class="admin-denied hidden">
+      <h2>
+        <span data-lang="fr">Accès refusé</span>
+        <span class="hidden" data-lang="en">Access denied</span>
+      </h2>
+      <p>
+        <span data-lang="fr">Ce compte ne dispose pas du rôle administrateur. Le rôle est vérifié côté serveur&nbsp;: impossible de s’attribuer ce droit depuis le navigateur.</span>
+        <span class="hidden" data-lang="en">This account does not hold the administrator role. The role is verified server-side, so it cannot be granted from the browser.</span>
+      </p>
+      <p>
+        <span data-lang="fr">Pour promouvoir un compte, exécuter dans l’éditeur SQL Supabase&nbsp;:</span>
+        <span class="hidden" data-lang="en">To promote an account, run this in the Supabase SQL editor:</span>
+      </p>
+      <p><code>update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}' where email = '…';</code></p>
+      <button type="button" class="admin-btn admin-logout">
+        <span data-lang="fr">Se déconnecter</span>
+        <span class="hidden" data-lang="en">Sign out</span>
+      </button>
+    </div>
+
+    <!-- ══════════ 3. Administrateur : tableau de bord ══════════ -->
+    <section id="admin-panel" class="hidden">
+
+      <div id="admin-migration-banner" class="admin-banner hidden">
+        <strong>
+          <span data-lang="fr">Mode dégradé</span><span class="hidden" data-lang="en">Degraded mode</span>
+        </strong>
+        —
+        <span data-lang="fr">la migration <code>003-admin.sql</code> n’a pas encore été appliquée. Les chiffres ci-dessous sont calculés dans le navigateur à partir des données publiques : pas de TSS, pas de répartition par formation, et la modération est désactivée.</span>
+        <span class="hidden" data-lang="en">migration <code>003-admin.sql</code> has not been applied yet. The figures below are computed in the browser from public data: no TSS, no formation breakdown, and moderation is disabled.</span>
+      </div>
+
+      <div class="admin-toolbar">
+        <span id="admin-updated" class="admin-updated"></span>
+        <span>
+          <span id="admin-who" class="admin-updated" style="margin-right:10px;"></span>
+          <button id="admin-refresh" class="admin-btn hidden" type="button">
+            <span data-lang="fr">Rafraîchir</span><span class="hidden" data-lang="en">Refresh</span>
+          </button>
+          <button type="button" class="admin-btn admin-logout">
+            <span data-lang="fr">Se déconnecter</span>
+            <span class="hidden" data-lang="en">Sign out</span>
+          </button>
+        </span>
+      </div>
+
+      <!-- ── Cartes ── -->
+      <div class="admin-cards" id="admin-cards"></div>
+
+      <!-- ── Résultats cumulés ── -->
+      <section class="admin-block">
+        <h2>
+          <span data-lang="fr">Résultats cumulés</span>
+          <span class="hidden" data-lang="en">Cumulative results</span>
+        </h2>
+        <div id="admin-outcomes"></div>
+        <p class="admin-note" id="admin-outcomes-total"></p>
+      </section>
+
+      <!-- ── Répartition des points ── -->
+      <section class="admin-block">
+        <h2>
+          <span data-lang="fr">Répartition des points</span>
+          <span class="hidden" data-lang="en">Points distribution</span>
+        </h2>
+        <div id="admin-buckets"></div>
+      </section>
+
+      <!-- ── Activité ── -->
+      <section class="admin-block">
+        <h2>
+          <span data-lang="fr">Activité — 14 derniers jours</span>
+          <span class="hidden" data-lang="en">Activity — last 14 days</span>
+        </h2>
+        <div id="admin-daily"></div>
+      </section>
+
+      <!-- ── Formations ── -->
+      <section class="admin-block hidden" id="admin-block-formations">
+        <h2>
+          <span data-lang="fr">Formations les plus jouées</span>
+          <span class="hidden" data-lang="en">Most played formations</span>
+        </h2>
+        <div id="admin-formations"></div>
+      </section>
+
+      <!-- ── Top 10 ── -->
+      <section class="admin-block">
+        <h2>
+          <span data-lang="fr">Top 10 des saisons</span>
+          <span class="hidden" data-lang="en">Top 10 seasons</span>
+        </h2>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th><span data-lang="fr">Joueur</span><span class="hidden" data-lang="en">Player</span></th>
+                <th><span data-lang="fr">V-N-D</span><span class="hidden" data-lang="en">W-D-L</span></th>
+                <th><span data-lang="fr">Points</span><span class="hidden" data-lang="en">Pts</span></th>
+                <th>TSS</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="admin-top-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ── Modération ── -->
+      <section class="admin-block">
+        <h2>
+          <span data-lang="fr">25 dernières saisons</span>
+          <span class="hidden" data-lang="en">25 latest seasons</span>
+        </h2>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th><span data-lang="fr">Date</span><span class="hidden" data-lang="en">Date</span></th>
+                <th><span data-lang="fr">Joueur</span><span class="hidden" data-lang="en">Player</span></th>
+                <th><span data-lang="fr">Formation</span><span class="hidden" data-lang="en">Formation</span></th>
+                <th><span data-lang="fr">V-N-D</span><span class="hidden" data-lang="en">W-D-L</span></th>
+                <th><span data-lang="fr">Points</span><span class="hidden" data-lang="en">Pts</span></th>
+                <th>TSS</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="admin-recent-body"></tbody>
+          </table>
+        </div>
+        <p class="admin-note">
+          <span data-lang="fr">La suppression est définitive : elle retire la saison du classement.</span>
+          <span class="hidden" data-lang="en">Deletion is permanent: it removes the season from the leaderboard.</span>
+        </p>
+      </section>
+
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <nav class="site-footer-inner" aria-label="Liens du site">
+      <a href="index.html">Accueil</a>
+      <a href="index.html#classement">Classement</a>
+      <a href="how-to-play.html">Comment jouer</a>
+      <a href="contact.html">Contact</a>
+      <a href="privacy.html">Confidentialité</a>
+    </nav>
+    <p class="site-footer-legal">
+      30-0-0 · Le Défi Botola — projet de fan indépendant, non affilié à la FRMF,
+      à la LNFP ni aux clubs cités.
+    </p>
+  </footer>
+
+  <script src="js/pages.js"></script>
+  <script type="module" src="js/modules/admin.js"></script>
+</body>
+</html>

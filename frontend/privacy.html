@@ -135,6 +135,12 @@
           tant que vous n'avez pas de compte ; avec un compte, ils sont associés à votre
           profil. L'authentification des comptes (e-mail, pseudo) est également gérée
           par Supabase (Supabase Auth).</li>
+          <li><strong>Accès administrateur :</strong> nous disposons d'un tableau de bord
+          privé, non indexé, qui affiche des statistiques agrégées sur les saisons jouées
+          et permet de supprimer une entrée du classement. Cet accès est réservé aux
+          comptes portant un rôle d'administrateur, vérifié côté serveur. Il ne donne
+          accès ni à votre adresse e-mail ni à votre mot de passe : le tableau de bord
+          ne voit que les pseudos publics et les résultats de jeu.</li>
         </ul>
       </section>
 
@@ -274,6 +280,12 @@
           account; with an account they are linked to your profile. Account
           authentication (email, username) is also handled by Supabase (Supabase
           Auth).</li>
+          <li><strong>Administrator access:</strong> we operate a private, non-indexed
+          dashboard that shows aggregate statistics about played seasons and allows a
+          leaderboard entry to be removed. It is limited to accounts holding an
+          administrator role, verified server-side. It does not grant access to your
+          email address or password — the dashboard only ever sees public usernames
+          and game results.</li>
         </ul>
       </section>
 

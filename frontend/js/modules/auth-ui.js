@@ -137,6 +137,7 @@ function t(key) {
 let chip, modal, card;
 let views = {};       // { login, signup, forgot, account }
 let msgEl;            // zone message (erreur / info) dans la carte
+let adminLink;        // lien « Admin » (visible seulement si le jeton porte le rôle)
 
 function el(tag, className, text) {
   const e = document.createElement(tag);
@@ -153,6 +154,15 @@ function buildDOM() {
     openAuth(auth.isLogged() ? 'account' : 'login');
   });
   document.body.appendChild(chip);
+
+  // Raccourci vers le tableau de bord. Le lien est injecté pour tout
+  // le monde mais reste masqué tant que le jeton ne porte pas le rôle
+  // admin ; il n'est référencé dans aucun pied de page ni sitemap.
+  // (La sécurité réelle est côté serveur : la RPC refuse les autres.)
+  adminLink = el('a', 'admin-link hidden', '⚙ Admin');
+  adminLink.href = 'admin.html';
+  adminLink.title = 'Administration';
+  document.body.appendChild(adminLink);
 
   // Modale
   modal = el('div', 'auth-modal');
@@ -382,6 +392,7 @@ export function closeAuth() {
 
 function renderChip() {
   const u = auth.getUser();
+  if (adminLink) adminLink.classList.toggle('hidden', !auth.isAdmin());
   if (u) {
     const name = u.user_metadata?.username || '👤';
     chip.textContent = '👤 ' + name;

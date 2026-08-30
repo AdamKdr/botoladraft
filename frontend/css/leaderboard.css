@@ -27,9 +27,37 @@
 .account-chip:hover { border-color: var(--gold); background: var(--surface-2); }
 .account-chip.logged { border-color: rgba(212, 160, 23, 0.45); color: var(--gold-light); }
 
+/* Lien d'administration, à gauche de la pastille.
+   Injecté pour tout le monde mais masqué sauf si le jeton porte le
+   rôle admin — il ne figure dans aucun pied de page. */
+.admin-link {
+  position: fixed;
+  top: 12px;
+  right: 130px;
+  z-index: 150;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid rgba(212, 160, 23, 0.4);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--gold);
+  font-size: 0.82rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-link:hover {
+  background: var(--surface-2);
+  border-color: var(--gold);
+}
+
 @media (max-width: 640px) {
   /* Économie de place : pastille icône seule quand déconnecté */
   .account-chip:not(.logged) { font-size: 0; gap: 0; padding: 8px 11px; }
+  .admin-link { right: 62px; padding: 8px 10px; font-size: 0; }
+  .admin-link::before { content: '⚙'; font-size: 0.95rem; }
 }
 
 /* ═══ 2. Modale compte ═══════════════════════════════════ */
