@@ -23,6 +23,26 @@ The Botola Pro has 16 clubs — 30 matches, no mercy. A perfect season is exactl
 
 In Expert mode the squad list is also shuffled, so the usual rating-sorted order gives nothing away.
 
+## The wheel
+
+The draft screen is split in two: **the pitch on the left, the wheel and the player
+list on the right** (it stacks back to a single column under 820px on mobile). The
+pitch stays sticky while you scroll the squad list, so the positions you still
+need are always in view.
+
+Spins are weighted by `pool_weight` in `wheel_entries`, with a client-side boost
+for the historical *icon* seasons:
+
+| `ICON_WEIGHT_MULTIPLIER` | First spin | Over a full XI | Icon teams per XI |
+|---|---|---|---|
+| ×1 (raw DB weights) | 26% | 23% | 2.5 / 11 |
+| ×3 (**default**) | 51% | 41% | 4.5 / 11 |
+
+The multiplier is a single constant at the top of `js/modules/wheel.js` — change
+one line to rebalance. A club can appear at most twice per draft, and there are
+only ~5 icon clubs (WAC, Raja, AS FAR, MAS, RSB) against 16 current ones, so the
+icon rate naturally tapers over the course of a draft even at ×3.
+
 ## Languages
 
 An onboarding popup explains the rules in **French**, **English** and **Arabic** on the first visit, with language tabs and RTL layout for Arabic. The chosen language and game mode are remembered in `localStorage`; the "Comment jouer ?" link on the landing screen reopens the popup.

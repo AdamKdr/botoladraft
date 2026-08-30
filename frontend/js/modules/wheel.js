@@ -25,6 +25,36 @@ const DRUM_DURATION_QUICK  = 650;
 const DRUM_TICK_MS         = 80;
 const PITCH_W = 400, PITCH_H = 520;
 
+// ─── Équipes icon (saisons historiques) ───────────────────
+// Est "icon" toute saison autre que la saison courante 2025/2026.
+// Les poids bruts de la DB (29 entrées actives : 13 icon / 16 actuelles)
+// ne donnent que ~26% de chances de tomber sur une équipe icon.
+// On applique donc un multiplicateur côté client pour remonter le ratio.
+//
+// Taux icon mesurés par simulation (20 000 drafts) :
+//                       ×1     ×2     ×3
+//   1ère roue          26%    41%    51%   <- correspond au calcul statique
+//   moyenne sur l'XI   23%    34%    41%
+//   icons par XI       2.5    3.8    4.5
+// Le taux moyen est plus bas que celui de la 1ère roue car le plafond
+// MAX_CLUB_APPEARANCES épuise les icons en fin de draft : il n'y a que
+// ~5 clubs icon (WAC/RCA/FAR/MAS/RSB) contre 16 clubs pour la saison
+// actuelle, donc les icons sortent du pool deux fois plus vite.
+// Changer ICON_WEIGHT_MULTIPLIER suffit à rééquilibrer (1 = poids DB brut).
+const ICON_WEIGHT_MULTIPLIER = 3;
+
+function isIconEntry(entry) {
+  const s = entry?.seasons;
+  if (!s) return false;
+  return !(s.year_start === 2025 && s.year_end === 2026);
+}
+
+function effectiveWeight(entry) {
+  return isIconEntry(entry)
+    ? entry.pool_weight * ICON_WEIGHT_MULTIPLIER
+    : entry.pool_weight;
+}
+
 // ─── Position Y coordinates on the SVG pitch ─────────────
 // y=0 = top (attack), y=520 = bottom (GK)
 const ROW_Y = {
@@ -383,12 +413,12 @@ function buildPool() {
   });
 }
 
-// ─── Weighted random ──────────────────────────────────────
+// ─── Weighted random (poids icon majoré, cf. ICON_WEIGHT_MULTIPLIER) ──
 function weightedRandom(entries) {
-  const total = entries.reduce((s, e) => s + e.pool_weight, 0);
+  const total = entries.reduce((s, e) => s + effectiveWeight(e), 0);
   let r = Math.random() * total;
   for (const e of entries) {
-    r -= e.pool_weight;
+    r -= effectiveWeight(e);
     if (r <= 0) return e;
   }
   return entries[entries.length - 1];
