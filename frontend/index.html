@@ -3,13 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Indispensable pour les liens de saison partagée (/s/<uuid>) :
+       sans lui, les ressources relatives se résoudraient en /s/css/…
+       et la page se chargerait à vide. -->
+  <base href="/" />
   <meta name="description" content="Bâtis le meilleur XI historique du Botola. 30 matchs, 30 victoires, zéro défaite. De WAC 1978/79 à la Botola 2025/26." />
   <meta name="theme-color" content="#0A0F0D" />
   <link rel="canonical" href="https://www.30-0-0.site/" />
   <meta property="og:title" content="30-0-0 | Le Défi Botola" />
   <meta property="og:description" content="Tire un club au sort — Raja 99/00, WAC 92/93, FAR 85/86 — bâtis ton XI de légendes et vise la saison parfaite 30-0-0." />
   <meta property="og:type" content="website" />
-  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="og-season.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="og-season.png" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>30-0-0 | Le Défi Botola</title>
   <!-- Critical inline CSS: hides all screens + the onboarding modal before external CSS loads -->

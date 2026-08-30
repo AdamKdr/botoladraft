@@ -10,3 +10,6 @@ package-lock.json
 Thumbs.db
 .DS_Store
 desktop.ini
+
+# Wrangler local dev state (cache KV, etc.)
+.wrangler/

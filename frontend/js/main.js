@@ -5,6 +5,7 @@ import { runSimulation, computeTSS } from './modules/simulation.js';
 import { showResults, showScreen }   from './modules/ui.js';
 import { initAuthUI }                  from './modules/auth-ui.js';
 import { initLeaderboard, openLeaderboard } from './modules/leaderboard.js';
+import { bootSharedSeason, getSharedIdFromUrl } from './modules/share.js';
 
 // ─── Global game state ───────────────────────────────
 export const state = {
@@ -73,10 +74,11 @@ initLeaderboard();
 document.getElementById('btn-leaderboard').addEventListener('click', openLeaderboard);
 
 setLang(detectLang());
-// Première visite uniquement
+// Première visite uniquement — sauf si l'on arrive par un lien de
+// saison partagée : le visiteur veut voir CETTE saison, pas les règles.
 let alreadyOnboarded = true;
 try { alreadyOnboarded = localStorage.getItem(ONBOARD_KEY) === '1'; } catch { /* mode privé */ }
-if (!alreadyOnboarded) openRules();
+if (!alreadyOnboarded && !getSharedIdFromUrl()) openRules();
 
 // ─── Game mode: Normal / Expert ──────────────────────
 const modeGrid = document.getElementById('mode-grid');
@@ -139,5 +141,13 @@ document.getElementById('btn-restart').addEventListener('click', () => {
   state.usedPlayerIds = new Set();
   state.usedPlayerNames = new Set();
   state.simulationResult = null;
+  // En sortant d'une saison partagée, on nettoie aussi l'URL : sans
+  // cela, un rechargement ramènerait la saison de l'autre joueur.
+  if (getSharedIdFromUrl()) history.replaceState(null, '', location.pathname.replace(/\/s\/[0-9a-f-]{36}\/?$/i, '/'));
   showScreen('screen-landing');
 });
+
+// ─── Lien de saison partagée ──────────────────────────────
+// Si l'URL porte /?s=<uuid> ou /s/<uuid>, on affiche cette saison
+// au lieu de l'accueil. Sans id, la fonction rend false aussitôt.
+bootSharedSeason();

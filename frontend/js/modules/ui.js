@@ -11,8 +11,72 @@ export function showScreen(id) {
   window.scrollTo(0, 0);
 }
 
+// ─── i18n (nouveaux textes uniquement) ────────────────────
+// L'écran de résultats historique est en français ; les chaînes
+// ajoutées avec le partage suivent la langue du jeu pour ne pas
+// introduire de régression d'expérience.
+function lang() {
+  try {
+    const l = localStorage.getItem('30-0-0.lang');
+    if (l === 'en' || l === 'ar' || l === 'fr') return l;
+  } catch { /* mode privé */ }
+  return 'fr';
+}
+
+const SHARE_STR = {
+  fr: {
+    share:         'Partager ma saison',
+    share_other:   'Partager cette saison',
+    share_pending: 'Partage…',
+    toast_link:    'Lien copié — colle-le sur WhatsApp ✓',
+    toast_text:    'Résultat copié — colle-le sur WhatsApp ✓',
+    toast_fail:    'Copie impossible sur ce navigateur',
+    shared_tag:    'Saison partagée',
+    shared_body:   'Tu regardes une saison jouée par quelqu\'un d\'autre.',
+    not_found:     'Cette saison n\'existe plus, ou le lien est incomplet.',
+    not_found_cta: 'Lance ta propre saison',
+  },
+  en: {
+    share:         'Share my season',
+    share_other:   'Share this season',
+    share_pending: 'Sharing…',
+    toast_link:    'Link copied — paste it on WhatsApp ✓',
+    toast_text:    'Result copied — paste it on WhatsApp ✓',
+    toast_fail:    'Copying is not supported on this browser',
+    shared_tag:    'Shared season',
+    shared_body:   'You are looking at a season played by someone else.',
+    not_found:     'This season no longer exists, or the link is broken.',
+    not_found_cta: 'Start your own season',
+  },
+  ar: {
+    share:         'شارك موسمي',
+    share_other:   'شارك هذا الموسم',
+    share_pending: 'جارٍ المشاركة…',
+    toast_link:    'تم نسخ الرابط — الصقه في واتساب ✓',
+    toast_text:    'تم نسخ النتيجة — الصقها في واتساب ✓',
+    toast_fail:    'لا يمكن النسخ في هذا المتصفح',
+    shared_tag:    'موسم مُشارَك',
+    shared_body:   'أنت تشاهد موسماً لعبه شخص آخر.',
+    not_found:     'هذا الموسم لم يعد موجوداً، أو الرابط غير مكتمل.',
+    not_found_cta: 'ابدأ موسمك الخاص',
+  },
+};
+
+function st(key) {
+  const d = SHARE_STR[lang()];
+  return (d && d[key]) || SHARE_STR.fr[key] || key;
+}
+
 // ─── Results screen ───────────────────────────────────────
-export function showResults(result, state) {
+// opts :
+//   save      — enregistrer la saison en base (défaut true).
+//               false quand on affiche une saison déjà partagée :
+//               la re-sauvegarder la dupliquerait au classement.
+//   shareUrl  — URL de partage connue d'avance (mode saison partagée).
+//   urlForId  — (id) => URL, appelé dès que la sauvegarde a rendu un id.
+//   shared    — true = saison d'un autre joueur (bandeau + pas de carte compte).
+export function showResults(result, state, opts = {}) {
+  const options = { save: true, shareUrl: null, urlForId: null, shared: false, ...opts };
   const container = document.getElementById('results-container');
   container.innerHTML = '';
 
@@ -31,7 +95,7 @@ export function showResults(result, state) {
 
   // 5 — Top scorer
   container.appendChild(buildSectionTitle('Meilleur Buteur'));
-  container.appendChild(buildPlayerCard(result.topScorer.player, `${result.topScorer.goals} buts`, 'goal'));
+  container.appendChild(buildPlayerCard(result.topScorer.player, topScorerLabel(result), 'goal'));
 
   // 6 — Best player
   container.appendChild(buildSectionTitle('Meilleur Joueur'));
@@ -42,41 +106,88 @@ export function showResults(result, state) {
   container.appendChild(buildXIRecap(result.xi));
 
   // 8 — Share button wiring
-  wireShare(result, state);
+  wireShare(result, options.shareUrl, options.urlForId, options.shared);
 
-  // 8bis — Carte compte : « revendique ta saison » (anonyme) ou
-  //        confirmation d'enregistrement au pseudo (connecté).
-  container.appendChild(buildResultsAuthCard());
+  // 8bis — Saison d'un autre joueur : bandeau explicatif.
+  //        Sinon : carte compte « revendique ta saison ».
+  if (options.shared) {
+    container.appendChild(buildSharedBanner(result));
+  } else {
+    container.appendChild(buildResultsAuthCard());
+  }
 
-  // 9 — Save session to Supabase (non-blocking)
-  const me = getUser();
-  saveSession({
-    formation_id:     state.formation.id,
-    selected_xi:      result.xi.map(p => ({
-      player_id:  p.player.id,
-      position:   p.position,
-      season_id:  p.season_id,
-    })),
-    simulation_result: {
-      tss:          result.tss,
-      goalsFor:     result.goalsFor,
-      goalsAgainst: result.goalsAgainst,
-      topScorer:    result.topScorer.player.name,
-      bestPlayer:   result.bestPlayer.player.name,
-    },
-    final_wins:     result.wins,
-    final_draws:    result.draws,
-    final_losses:   result.losses,
-    final_position: result.position,
-    achieved_30_0_0: result.achieved,
-    // Colonnes « classement » (migration 002) — saveSession retombe
-    // sur l'ancien format si elles n'existent pas encore côté base.
-    tss:    Math.round(result.tss * 100) / 100,
-    points: result.points,
-  }, me ? me.id : null);
+  // 9 — Save session to Supabase (best-effort)
+  if (options.save) {
+    const me = getUser();
+    saveSession({
+      formation_id:     state.formation.id,
+      selected_xi:      result.xi.map(p => ({
+        player_id:  p.player.id,
+        position:   p.position,
+        season_id:  p.season_id,
+      })),
+      simulation_result: {
+        tss:          result.tss,
+        goalsFor:     result.goalsFor,
+        goalsAgainst: result.goalsAgainst,
+        topScorer:    result.topScorer.player.name,
+        bestPlayer:   result.bestPlayer.player.name,
+      },
+      final_wins:     result.wins,
+      final_draws:    result.draws,
+      final_losses:   result.losses,
+      final_position: result.position,
+      achieved_30_0_0: result.achieved,
+      // Colonnes « classement » (migration 002) — saveSession retombe
+      // sur l'ancien format si elles n'existent pas encore côté base.
+      tss:    Math.round(result.tss * 100) / 100,
+      points: result.points,
+    }, me ? me.id : null).then((id) => {
+      // L'id permet de fabriquer le lien partageable ; sans lui on
+      // garde un partage texte-only plutôt que de bloquer le bouton.
+      if (id && options.urlForId) setShareUrl(options.urlForId(id));
+      else enableShare();
+    });
+  }
 
   // 10 — Celebration if 30-0-0
   if (result.achieved) triggerCelebration();
+}
+
+// Le nombre de buts n'est pas stocké dans simulation_result : une
+// saison partagée affiche donc le nom du buteur sans le total.
+function topScorerLabel(result) {
+  const g = result.topScorer && result.topScorer.goals;
+  return Number.isFinite(g) ? `${g} buts` : '';
+}
+
+// Bandeau « tu regardes la saison de quelqu'un d'autre ».
+function buildSharedBanner(result) {
+  const el = document.createElement('div');
+  el.className = 'shared-banner';
+  const isAr = lang() === 'ar';
+  el.setAttribute('dir', isAr ? 'rtl' : 'ltr');
+
+  const tag = document.createElement('span');
+  tag.className = 'shared-tag';
+  tag.textContent = '🔗 ' + st('shared_tag');
+
+  const body = document.createElement('p');
+  body.className = 'shared-body';
+  body.textContent = st('shared_body');
+
+  el.appendChild(tag);
+  el.appendChild(body);
+  if (result.createdAt) {
+    const when = document.createElement('p');
+    when.className = 'shared-date';
+    when.textContent = new Date(result.createdAt).toLocaleDateString(
+      lang() === 'ar' ? 'ar-MA' : lang() === 'en' ? 'en-GB' : 'fr-FR',
+      { day: 'numeric', month: 'long', year: 'numeric' },
+    );
+    el.appendChild(when);
+  }
+  return el;
 }
 
 // ─── Headline block ───────────────────────────────────────
@@ -180,17 +291,22 @@ function buildPlayerCard(player, subtitle, type) {
   el.className = 'player-highlight-card';
 
   const icon = type === 'goal' ? '⚽' : '⭐';
-  const ratingColor = player.overall_rating >= 85
-    ? 'var(--gold-light)' : player.overall_rating >= 78
+  const rating = player.overall_rating;
+  const ratingColor = rating >= 85
+    ? 'var(--gold-light)' : rating >= 78
     ? 'var(--text)' : 'var(--text-muted)';
+
+  // Une saison partagée peut référencer un joueur disparu du
+  // référentiel : la note est alors absente, on n'affiche pas NaN.
+  const sub = [player.position, subtitle].filter(Boolean).join(' · ');
 
   el.innerHTML = `
     <div class="phc-icon">${icon}</div>
     <div class="phc-info">
       <div class="phc-name">${player.name}</div>
-      <div class="phc-sub">${player.position} · ${subtitle}</div>
+      <div class="phc-sub">${sub}</div>
     </div>
-    <div class="phc-rating" style="color:${ratingColor}">${player.overall_rating}</div>
+    ${rating ? `<div class="phc-rating" style="color:${ratingColor}">${rating}</div>` : ''}
   `;
   return el;
 }
@@ -207,8 +323,9 @@ function buildXIRecap(xi) {
 
   for (const pick of sorted) {
     const { player } = pick;
-    const rColor = player.overall_rating >= 85
-      ? 'var(--gold-light)' : player.overall_rating >= 78
+    const rating = player.overall_rating;
+    const rColor = rating >= 85
+      ? 'var(--gold-light)' : rating >= 78
       ? 'var(--text)' : 'var(--text-muted)';
 
     const row = document.createElement('div');
@@ -217,7 +334,7 @@ function buildXIRecap(xi) {
       <span class="recap-pos">${player.position}</span>
       <span class="recap-name">${player.name}</span>
       <span class="recap-team">${pick.team_name || ''}</span>
-      <span class="recap-rating" style="color:${rColor}">${player.overall_rating}</span>
+      ${rating ? `<span class="recap-rating" style="color:${rColor}">${rating}</span>` : ''}
     `;
     el.appendChild(row);
   }
@@ -234,54 +351,94 @@ function buildSectionTitle(text) {
 }
 
 // ─── Share button ─────────────────────────────────────────
-function wireShare(result, state) {
+// Le bouton partage désormais un LIEN vers la saison (/s/<id>),
+// pas seulement un résumé texte : celui qui reçoit le lien voit
+// le XI complet, club par club.
+//
+// Tant que la sauvegarde n'a pas rendu son id, le bouton reste
+// désactivé — quelques centaines de millisecondes au pire. Si la
+// sauvegarde échoue, on réactive un partage texte sans lien.
+let shareState = { result: null, url: null, shared: false };
+
+function wireShare(result, shareUrl = null, urlForId = null, shared = false) {
   const btn = document.getElementById('btn-share');
   if (!btn) return;
 
+  shareState = { result, url: shareUrl, urlForId, shared };
+
+  // cloneNode + replaceChild : annule les handlers d'une partie précédente
   const fresh = btn.cloneNode(true);
   btn.parentNode.replaceChild(fresh, btn);
 
-  fresh.addEventListener('click', async () => {
-    const text = buildShareText(result);
+  if (shareUrl) {
+    setShareUrl(shareUrl);
+  } else {
+    fresh.disabled = true;
+    fresh.textContent = st('share_pending');
+  }
+  fresh.addEventListener('click', onShareClick);
+}
 
-    // Partage natif (mobile) si dispo, sinon copie presse-papier
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: '30-0-0 | Le Défi Botola', text });
-        return;
-      } catch (e) {
-        if (e.name === 'AbortError') return; // utilisateur a annulé
-        // sinon : fallback presse-papier
-      }
-    }
+// Injecte l'URL dans l'état et réactive le bouton.
+function setShareUrl(url) {
+  shareState.url = url;
+  enableShare();
+}
+
+function enableShare() {
+  const btn = document.getElementById('btn-share');
+  if (!btn) return;
+  btn.disabled = false;
+  btn.textContent = st(shareState.shared ? 'share_other' : 'share');
+}
+
+async function onShareClick() {
+  const { result, url } = shareState;
+  if (!result) return;
+  const text = buildShareText(result);
+
+  // Partage natif (mobile) : le lien part dans le champ url, pour
+  // que WhatsApp en fasse une vraie carte cliquable.
+  if (navigator.share) {
     try {
-      await navigator.clipboard.writeText(text);
-      showToast('Résultat copié — colle-le sur WhatsApp ✓');
-    } catch {
-      showToast('Copie impossible sur ce navigateur');
+      await navigator.share({
+        title: '30-0-0 | Le Défi Botola',
+        text,
+        ...(url ? { url } : {}),
+      });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return; // utilisateur a annulé
+      // sinon : fallback presse-papier
     }
-  });
+  }
+  try {
+    await navigator.clipboard.writeText(url ? `${text}\n${url}` : text);
+    showToast(url ? st('toast_link') : st('toast_text'));
+  } catch {
+    showToast(st('toast_fail'));
+  }
 }
 
 function buildShareText(result) {
   const xi = result.xi
-    .map(p => `${p.player.name} (${p.player.overall_rating})`)
+    .map(p => `${p.player.name}${p.player.overall_rating ? ` (${p.player.overall_rating})` : ''}`)
     .join(', ');
-  // En production (hors localhost), ajouter le lien du jeu
-  const host = location.hostname;
-  const url = (host && host !== 'localhost' && !host.startsWith('127.'))
-    ? `\n${location.origin}` : '';
 
   const headline = result.achieved
     ? '🏆 SAISON PARFAITE 30-0-0 !!'
     : `📊 ${result.wins}V – ${result.draws}N – ${result.losses}D · ${result.points} pts (${result.position}${result.position === 1 ? 'er' : 'ème'})`;
 
+  const scorer = result.topScorer && result.topScorer.player
+    ? `🎯 Buteur : ${result.topScorer.player.name}` +
+      (Number.isFinite(result.topScorer.goals) ? ` (${result.topScorer.goals} buts)` : '')
+    : '';
+
   return `🇲🇦 30-0-0 | Le Défi Botola
 ${headline}
 💪 Force d'équipe : ${result.tss.toFixed(1)}
-⚽ Mon XI : ${xi}
-🎯 Buteur : ${result.topScorer.player.name} (${result.topScorer.goals} buts)
-Et toi, tu survivrais à une saison de Botola ?${url}`;
+⚽ Mon XI : ${xi}${scorer ? '\n' + scorer : ''}
+Et toi, tu survivrais à une saison de Botola ?`;
 }
 
 // ─── 30-0-0 celebration animation ─────────────────────────

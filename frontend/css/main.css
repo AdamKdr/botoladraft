@@ -925,6 +925,67 @@ html, body {
 .results-actions .btn-secondary { flex: 1; }
 .results-actions .btn-primary   { flex: 1; }
 
+/* ─── Saison partagée (/s/<id>) ───────────────────── */
+/* Bandeau « tu regardes la saison de quelqu'un d'autre ».
+   Il doit se voir sans rivaliser avec le résultat lui-même. */
+.shared-banner {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  margin: 20px 0 8px;
+  text-align: center;
+}
+.shared-banner[dir='rtl'] {
+  border-left: 1px solid var(--border);
+  border-right: 3px solid var(--gold);
+}
+.shared-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+.shared-body {
+  font-size: 0.9rem;
+  color: var(--text);
+  margin: 0;
+}
+.shared-date {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin: 6px 0 0;
+}
+
+/* Chargement d'un lien partagé (très bref) */
+.shared-loading {
+  text-align: center;
+  font-size: 2rem;
+  padding: 60px 0;
+  animation: pulseGold 1.2s ease infinite alternate;
+}
+
+/* Lien cassé / saison supprimée */
+.shared-notfound {
+  text-align: center;
+  padding: 48px 20px;
+}
+.shared-nf-icon {
+  font-size: 2.6rem;
+  margin: 0 0 12px;
+  opacity: 0.7;
+}
+.shared-nf-msg {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  margin: 0 0 20px;
+  line-height: 1.5;
+}
+
 /* ─── Celebration ─────────────────────────────────── */
 .celebration-overlay {
   position: fixed;

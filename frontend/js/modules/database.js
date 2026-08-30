@@ -54,22 +54,29 @@ export async function fetchFormations() {
   return supabaseFetch('formations?select=id,name,label,slots&is_active=eq.true&order=name.asc');
 }
 
-// ─── Save session (non-blocking, best-effort) ─────────────
+// ─── Save session (best-effort) ───────────────────────────
 // Envoie les colonnes « classement » (user_id, tss, points). Si la
 // migration 002-auth-leaderboard.sql n'a pas encore été appliquée,
 // PostgREST rejette les colonnes inconnues (PGRST204) : on retombe
 // alors sur le payload historique pour ne jamais casser la sauvegarde.
+//
+// Retourne l'id UUID de la ligne créée (nécessaire pour fabriquer le
+// lien partageable), ou null si la sauvegarde a échoué. On demande
+// `return=representation` : PostgREST renvoie alors la ligne insérée.
+// Vérifié côté production — l'INSERT anonyme relit bien sa ligne
+// (la politique SELECT de game_sessions le permet).
 export async function saveSession(payload, userId = null) {
   const full = {
     ...payload,
     ...(userId ? { user_id: userId } : {}),
   };
+  const post = (body) => supabaseFetch('game_sessions', {
+    method: 'POST',
+    headers: { 'Prefer': 'return=representation' },
+    body: JSON.stringify(body),
+  });
   try {
-    await supabaseFetch('game_sessions', {
-      method: 'POST',
-      headers: { 'Prefer': 'return=minimal' },
-      body: JSON.stringify(full),
-    });
+    return pickId(await post(full));
   } catch (e) {
     if (/PGRST204|42703/.test(e.message)) {
       // Colonnes user_id/tss/points absentes → payload legacy
@@ -78,18 +85,21 @@ export async function saveSession(payload, userId = null) {
         delete legacy.user_id;
         delete legacy.tss;
         delete legacy.points;
-        await supabaseFetch('game_sessions', {
-          method: 'POST',
-          headers: { 'Prefer': 'return=minimal' },
-          body: JSON.stringify(legacy),
-        });
+        return pickId(await post(legacy));
       } catch (e2) {
         console.warn('Session save failed (non-critical):', e2.message);
       }
     } else {
       console.warn('Session save failed (non-critical):', e.message);
     }
+    return null;
   }
+}
+
+// L'INSERT renvoie un tableau d'une ligne ; on tolère aussi un objet nu.
+function pickId(rows) {
+  const row = Array.isArray(rows) ? rows[0] : rows;
+  return row && row.id ? row.id : null;
 }
 
 // ─── Leaderboard queries ──────────────────────────────────
@@ -161,4 +171,48 @@ export async function isUsernameAvailable(username) {
     `profiles?select=id&username=eq.${encodeURIComponent(username)}`
   );
   return rows.length === 0;
+}
+
+// ─── Saison partageable ───────────────────────────────────
+// Une saison est publique : game_sessions est lisible par tous
+// (c'est ce qui alimente le classement), donc un visiteur non
+// connecté peut ouvrir un lien /s/<id> sans compte.
+//
+// On ne lit QUE des colonnes d'avant la migration 002 — le lien
+// doit fonctionner même si les migrations ne sont pas appliquées.
+
+const SHARED_SELECT =
+  'id,formation_id,selected_xi,simulation_result,' +
+  'final_wins,final_draws,final_losses,final_position,achieved_30_0_0,created_at';
+
+export async function fetchSharedSession(id) {
+  const rows = await supabaseFetch(
+    `game_sessions?select=${SHARED_SELECT}&id=eq.${encodeURIComponent(id)}&limit=1`
+  );
+  return rows.length ? rows[0] : null;
+}
+
+// Les 11 joueurs d'un XI, en une seule requête.
+export async function fetchPlayersByIds(ids) {
+  if (!ids.length) return [];
+  return supabaseFetch(
+    `players?select=id,name,overall_rating,position&id=in.(${ids.join(',')})`
+  );
+}
+
+// Club + libellé de saison, pour afficher « Raja 96/97 » sous chaque
+// joueur du XI partagé — c'est la moitié de l'intérêt du lien.
+export async function fetchSeasonsByIds(ids) {
+  if (!ids.length) return [];
+  return supabaseFetch(
+    `seasons?select=id,label,year_start,teams(name,short_name)&id=in.(${ids.join(',')})`
+  );
+}
+
+export async function fetchFormationById(id) {
+  if (!id) return null;
+  const rows = await supabaseFetch(
+    `formations?select=id,name,label,slots&id=eq.${encodeURIComponent(id)}&limit=1`
+  );
+  return rows.length ? rows[0] : null;
 }

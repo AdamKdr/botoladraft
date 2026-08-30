@@ -212,6 +212,7 @@ frontend/            Static game — vanilla JS ES modules, no framework
 ├── admin.html       Private stats + moderation console (noindex, no ads)
 ├── 404.html robots.txt sitemap.xml ads.txt
 ├── favicon.svg
+├── og-season.png    1200×630 card shown when a shared-season link is previewed
 ├── css/
 │   ├── main.css           Mobile-first, dark theme (game)
 │   ├── pages.css          Footer, ad slots, consent banner, static pages
@@ -235,6 +236,7 @@ frontend/            Static game — vanilla JS ES modules, no framework
         │                 clickable positions driving the draft
         ├── squad.js      XI preview + TSS bar
         ├── simulation.js Season engine: TSS, 30 matches, scorers
+        ├── share.js      /s/<uuid> & /?s=<uuid> — read-only season view
         └── ui.js         Results screen, sharing, celebration
 seed/                 Data pipeline
 ├── seed-data.json        Original template
@@ -244,6 +246,9 @@ seed/                 Data pipeline
 ├── 003-admin.sql         is_admin(), admin_overview(), moderation RPC
 ├── apply-seed.js         Applies the seed via REST (needs service key in .env)
 └── test-parser.js        Validates the seed parser
+functions/            Cloudflare Pages Functions (server-side)
+├── package.json
+└── s/[id].js         /s/<uuid> — season page with dynamic OG tags
 server.js             Minimal dev static server (binds 127.0.0.1)
 ```
 
@@ -259,6 +264,14 @@ node seed/apply-seed.js
 ```
 
 The seed is idempotent (fixed UUIDs + `ON CONFLICT DO NOTHING`) and safe to re-run.
+
+## Shared seasons
+
+After a run the share button hands out a `/s/<uuid>` link that opens the same results screen for a third party — including a "tu regardes la saison de quelqu'un d'autre" banner and a "Lance ta propre saison" CTA. The form `/?s=<uuid>` is also supported for clients that strip the path.
+
+The links come alive via `functions/s/[id].js`, a Cloudflare Pages Function that serves the same `index.html` with per-season `og:title`, `og:description` and `og:image` (the `og-season.png` card) so WhatsApp / Facebook previews show the W/D/L, the points and the XI's headline players. If the function is missing or the id is unknown, the request falls back to plain `index.html` — the link still works, it just loses its rich preview. `404.html` carries a JS safety net that redirects `/s/<uuid>` → `/?s=<uuid>` for any static host that didn't deploy the function.
+
+The function is read-only — anon-key only, no `app_metadata` writes, no inserts — and the share endpoint itself never writes to the database (`showResults` re-entry explicitly passes `save: false`).
 
 ## Security model
 
@@ -329,8 +342,8 @@ the gate interface (`window.consent`) is already isolated for that.
 - [x] Deploy (Cloudflare Pages, static)
 - [x] Leaderboard from `game_sessions` (with optional accounts)
 - [x] Admin dashboard: statistics + moderation
+- [x] Shareable season links (`/s/<uuid>` + `/s/[id].js` Cloudflare Function for OG tags)
 - [ ] More icon eras: Raja 1997/98, WAC 2017/18, MAS 1984/85…
-- [ ] Shareable season links
 - [ ] "My seasons" filter on the leaderboard
 - [ ] Change-password screen in the account modal (currently reset-by-email only)
 
