@@ -2,6 +2,8 @@
 
 **Build the greatest XI in Moroccan football history — then survive a 30-match Botola Pro season with zero draws and zero losses.**
 
+🌍 **Play it: [30-0-0.site](https://www.30-0-0.site/)** — deployed on Cloudflare Pages, auto-published from `main`.
+
 ![Draft screen](docs/screenshot-draft.png)
 
 ## The game
@@ -128,9 +130,19 @@ The seed is idempotent (fixed UUIDs + `ON CONFLICT DO NOTHING`) and safe to re-r
 - The **service key** lives only in `.env`, which is gitignored.
 - All DB-rendered strings are HTML-escaped as defense-in-depth.
 
+## Deployment
+
+Hosted on **Cloudflare Pages**, connected to this repo: every push to `main`
+triggers a build, and it goes live in roughly 40 seconds. It is a pure static
+site (no build command, output directory `frontend/`), and it talks to Supabase
+straight from the browser, so there is nothing to run server-side.
+
+Supabase returns `Access-Control-Allow-Origin` for the site's own origin, so
+the REST calls work without any extra configuration.
+
 ## Roadmap
 
-- [ ] Deploy (Netlify / Cloudflare Pages — static, free)
+- [x] Deploy (Cloudflare Pages, static)
 - [ ] More icon eras: Raja 1997/98, WAC 2017/18, MAS 1984/85…
 - [ ] Leaderboard from `game_sessions`
 - [ ] Shareable season links
