@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Bâtis le meilleur XI historique du Botola. 30 matchs, 30 victoires, zéro défaite. De WAC 1978/79 à la Botola 2025/26." />
   <meta name="theme-color" content="#0A0F0D" />
+  <link rel="canonical" href="https://www.30-0-0.site/" />
   <meta property="og:title" content="30-0-0 | Le Défi Botola" />
   <meta property="og:description" content="Tire un club au sort — Raja 99/00, WAC 92/93, FAR 85/86 — bâtis ton XI de légendes et vise la saison parfaite 30-0-0." />
   <meta property="og:type" content="website" />
@@ -29,7 +30,13 @@
     body { margin: 0; background: #0A0F0D; color: #F5F0E8; font-family: system-ui, sans-serif; }
   </style>
   <link rel="stylesheet" href="css/main.css" />
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6163467416376909"
+  <link rel="stylesheet" href="css/pages.css" />
+
+  <!-- Google AdSense — REMPLACER ca-pub-XXXXXXXXXXXXXXXX par votre identifiant
+       éditeur (16 chiffres) avant de soumettre le site à l'examen. Faites un
+       find & replace sur tout le dossier frontend/ : js/consent.js lit
+       l'identifiant depuis cette balise. -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX"
      crossorigin="anonymous"></script>
 
 </head>
@@ -168,6 +175,18 @@
       <button id="btn-start" class="btn-primary">Lancer le Défi</button>
       <button id="btn-howto" class="link-btn">Comment jouer ? · How to play? · كيف تلعب؟</button>
     </div>
+
+    <!-- Espace publicitaire : volontairement placé sous le bloc de jeu, à
+         distance des boutons, pour éviter les clics accidentels. -->
+    <div class="ad-slot">
+      <span class="ad-label">Publicité</span>
+      <ins class="adsbygoogle"
+           style="display:block"
+           data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+           data-ad-slot="0000000000"
+           data-ad-format="auto"
+           data-full-width-responsive="true"></ins>
+    </div>
   </div>
 
   <!-- SCREEN: Formation selector -->
@@ -245,8 +264,43 @@
       <button id="btn-share" class="btn-secondary">Partager mon XI</button>
       <button id="btn-restart" class="btn-primary">Rejouer</button>
     </div>
+
+    <div class="ad-slot">
+      <span class="ad-label">Publicité</span>
+      <ins class="adsbygoogle"
+           style="display:block"
+           data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+           data-ad-slot="0000000000"
+           data-ad-format="auto"
+           data-full-width-responsive="true"></ins>
+    </div>
   </div>
 
+  <footer class="site-footer">
+    <nav class="site-footer-inner" aria-label="Liens du site">
+      <a href="index.html">Accueil</a>
+      <a href="how-to-play.html">Comment jouer</a>
+      <a href="seasons.html">Les saisons icônes</a>
+      <a href="about.html">À propos</a>
+      <a href="contact.html">Contact</a>
+      <a href="privacy.html">Confidentialité</a>
+      <a href="#" id="link-cookie-settings">Cookies</a>
+    </nav>
+    <p class="site-footer-legal">
+      30-0-0 · Le Défi Botola — projet de fan indépendant, non affilié à la FRMF,
+      à la LNFP ni aux clubs cités. Les noms de clubs et de joueurs sont utilisés
+      à titre informatif.
+    </p>
+  </footer>
+
   <script type="module" src="js/main.js"></script>
+  <script src="js/consent.js"></script>
+  <script>
+    document.getElementById('link-cookie-settings')
+      .addEventListener('click', function (e) {
+        e.preventDefault();
+        if (window.consent) window.consent.open();
+      });
+  </script>
 </body>
 </html>

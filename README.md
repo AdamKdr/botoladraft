@@ -58,6 +58,8 @@ structurally the ceiling.
 
 An onboarding popup explains the rules in **French**, **English** and **Arabic** on the first visit, with language tabs and RTL layout for Arabic. The chosen language and game mode are remembered in `localStorage`; the "Comment jouer ?" link on the landing screen reopens the popup.
 
+The static pages (privacy, about, contact, how-to-play, seasons) are also trilingual — every translation lives in the HTML (JS only toggles `.hidden`), so crawlers and no-JS visitors see the full text.
+
 ## What makes it hard
 
 - **The wheel decides** — you can't choose which era shows up. Maybe you get Bouderbala's Wydad of 1978/79, maybe you get CODM Meknès.
@@ -108,11 +110,21 @@ Or serve `frontend/` with any static server (`npx serve frontend`).
 
 ```
 frontend/            Static game — vanilla JS ES modules, no framework
-├── index.html
+├── index.html       The game + two policy-compliant ad slots
+├── how-to-play.html Full rules, TSS weights, odds tables, FAQ (FR/EN/AR)
+├── seasons.html     The 13 icon seasons, documented (FR/EN)
+├── about.html       What the game is, who publishes it, disclaimers (FR/EN)
+├── contact.html     Contact + rights/removal requests (FR/EN)
+├── privacy.html     Privacy & cookie policy — Google-required wording (FR/EN/AR)
+├── 404.html robots.txt sitemap.xml ads.txt
 ├── favicon.svg
-├── css/main.css     Mobile-first, dark theme
+├── css/
+│   ├── main.css     Mobile-first, dark theme (game)
+│   └── pages.css    Footer, ad slots, consent banner, static pages
 └── js/
     ├── main.js           Game state + screen flow
+    ├── consent.js        Cookie consent gate — the only thing that loads ads
+    ├── pages.js          Language switcher for static pages
     └── modules/
         ├── database.js   Supabase REST client (anon key — public by design)
         ├── formation.js  Formation picker with SVG mini-pitches
@@ -158,6 +170,49 @@ straight from the browser, so there is nothing to run server-side.
 
 Supabase returns `Access-Control-Allow-Origin` for the site's own origin, so
 the REST calls work without any extra configuration.
+
+## Monetisation (Google AdSense)
+
+The site is prepared for a **Google AdSense** review (policies audited as of
+August 2026). What is in place:
+
+- **Required pages** — privacy policy (with the exact Google-mandated
+  third-party-cookies disclosure, trilingual), about, contact, how-to-play,
+  icon-seasons documentation, 404, `robots.txt`, `sitemap.xml`, `ads.txt`.
+- **Site-wide footer** on every page linking to all of them, plus the
+  independent-fan-project disclaimer (no FRMF/LNFP/club affiliation, no club
+  crests or photos used).
+- **Two ad slots** on `index.html` (after the hero, after the results actions),
+  each labelled "Publicité", with ≥150px clearance from game controls, never
+  inside a modal or pop-up.
+- **Cookie consent gate** (`js/consent.js`) — required by Google's EU user
+  consent policy. The AdSense `<script>` tag and `<ins>` markup are static in
+  the HTML (so the AdSense crawler can verify them), but the actual ad request
+  (`adsbygoogle.push({})`) only fires after the visitor accepts. Refusal hides
+  the slots entirely. Consent state lives in `localStorage`
+  (`30-0-0.consent.v1`), and the footer's "Cookies" link reopens the banner.
+
+### 🔑 Owner setup — required before ads can serve
+
+The repo ships with **placeholder IDs** so nothing accidental is requested.
+Once your AdSense account is approved, run one find-and-replace across
+`frontend/` (three strings):
+
+| Placeholder | Replace with | Where |
+|---|---|---|
+| `ca-pub-XXXXXXXXXXXXXXXX` | your publisher ID (`ca-pub-` + 16 digits) | `index.html` head script + ad slots, `ads.txt` |
+| `data-ad-slot="0000000000"` | each ad unit's slot ID (10 digits) | `index.html` (2 slots), then create the units in AdSense → Ads → By ad unit |
+
+The publisher ID is read at runtime from the head `<script>` tag (single
+source of truth) and validated with `/^ca-pub-\d{16}$/`; slot IDs with
+`/^\d{8,}$/`. **While the placeholders remain, no ad request is ever made and
+the containers stay hidden** — you can deploy this safely today.
+
+Also: put a real, monitored address on `contact.html` (currently
+`contact@30-0-0.site` with a TODO comment), and optionally add your name to
+`about.html`. For full EEA/UK compliance you may later swap the hand-rolled
+banner for a Google-certified CMP (CookieYes, Cookiebot, Quantcast Choice) —
+the gate interface (`window.consent`) is already isolated for that.
 
 ## Roadmap
 

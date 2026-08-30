@@ -1,0 +1,8 @@
+# ads.txt — 30-0-0 | Le Défi Botola
+#
+# Déclare les vendeurs autorisés à vendre l'inventaire publicitaire du site.
+# AdSense affiche un avertissement dans l'interface tant que ce fichier est absent.
+#
+# À FAIRE : remplacer pub-XXXXXXXXXXXXXXXX par votre identifiant éditeur AdSense,
+# c'est-à-dire les 16 chiffres de ca-pub-XXXXXXXXXXXXXXXX, sans le préfixe « ca- ».
+google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
