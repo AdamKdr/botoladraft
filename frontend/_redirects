@@ -1,0 +1,22 @@
+# ---------------------------------------------------------------------------
+# Saisons partagées : /s/<uuid>
+# ---------------------------------------------------------------------------
+# Réécriture (proxy, code 200) de l'URL courte vers la page d'accueil, en lui
+# passant l'identifiant de saison en query string. L'URL affichée dans le
+# navigateur reste /s/<uuid> : l'application lit l'identifiant depuis le
+# chemin et affiche la saison partagée.
+#
+# Ce fichier doit vivre dans le dossier publié (frontend/), ce qui est le cas.
+#
+# Attention : les règles _redirects ne s'appliquent PAS aux routes servies par
+# une Pages Function. Si functions/s/[id].js est bien déployée, c'est elle qui
+# prend la main sur /s/<uuid> et qui injecte les balises Open Graph propres à
+# la saison. Les règles ci-dessous servent donc de filet de sécurité : elles
+# garantissent que le lien fonctionne même si les Functions ne sont pas
+# actives sur le projet (auquel cas l'aperçu utilise l'image générique).
+#
+# Seule la première règle correspondante s'applique (pas de chaînage).
+# ---------------------------------------------------------------------------
+
+/s/:id    /?s=:id    200
+/s/:id/   /?s=:id    200

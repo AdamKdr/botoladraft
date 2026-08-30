@@ -273,6 +273,15 @@ The links come alive via `functions/s/[id].js`, a Cloudflare Pages Function that
 
 The function is read-only — anon-key only, no `app_metadata` writes, no inserts — and the share endpoint itself never writes to the database (`showResults` re-entry explicitly passes `save: false`).
 
+Two files in the published directory back the routing up:
+
+- `frontend/_redirects` proxies `/s/<uuid>` → `/?s=<uuid>` with a **200** rewrite, so the short URL resolves even on a deployment where Pages Functions are inactive (the browser keeps `/s/<uuid>`, the app reads the id from the path).
+- `frontend/_routes.json` restricts Function invocation to `/s/*`, so the rest of the site stays on free static requests.
+
+`404.html` carries a JS safety net that redirects `/s/<uuid>` → `/?s=<uuid>` for any static host that deployed neither.
+
+Note the precedence: `_redirects` rules are **not** applied to routes served by a Pages Function. When `functions/s/[id].js` is live it wins on `/s/<uuid>` and injects the rich preview; the rewrite is only the fallback.
+
 ## Security model
 
 - The **anon key** ships in the frontend — that's the Supabase design. Row Level Security is verified (real-row probes): anonymous users can **read** game data and **insert** game sessions, nothing else. No updates, no deletes, no tampering.
