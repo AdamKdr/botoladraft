@@ -109,25 +109,66 @@ function pickId(rows) {
 // n'est pas appliquée, PostgREST renvoie PGRST204 → l'appelant affiche
 // un état dégradé propre.
 
-const LB_SELECT = 'final_wins,final_draws,final_losses,final_position,achieved_30_0_0,created_at,profiles(username)';
+// NB : on ne peut pas embarquer `profiles(username)` dans le select.
+// PostgREST ne résout une jointure que s'il existe une clé étrangère
+// DIRECTE entre les deux tables ; or game_sessions.user_id référence
+// auth.users(id), pas profiles.id (les deux pointent vers auth.users,
+// mais PostgREST a besoin du lien direct). Sans lui : erreur PGRST200.
+// On résout donc les pseudos en deux temps — voir attachUsernames().
+const LB_SELECT = 'user_id,final_wins,final_draws,final_losses,final_position,achieved_30_0_0,created_at,tss,points';
 
 function lbUrl(order, extra = '') {
-  return `game_sessions?select=${LB_SELECT},tss,points${extra}&order=${order}&limit=100`;
+  return `game_sessions?select=${LB_SELECT}${extra}&order=${order}&limit=100`;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Résout les pseudos après coup et les attache sous la même forme
+// (`row.profiles.username`) que l'ancienne jointure, pour ne pas
+// toucher aux écrans. Dégrade proprement : si profiles est
+// inaccessible (migration non appliquée, RLS…), on renvoie les lignes
+// sans pseudo plutôt que de faire échouer tout le classement.
+async function attachUsernames(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) return rows;
+
+  const ids = [...new Set(
+    rows.map((r) => r.user_id).filter((id) => typeof id === 'string' && UUID_RE.test(id))
+  )];
+  if (ids.length === 0) return rows;
+
+  let byId = new Map();
+  try {
+    const list = await supabaseFetch(
+      `profiles?select=id,username&id=in.(${ids.join(',')})`
+    );
+    byId = new Map((Array.isArray(list) ? list : []).map((p) => [p.id, p.username]));
+  } catch (e) {
+    console.warn('Leaderboard: pseudos indisponibles :', e.message);
+  }
+
+  return rows.map((r) => ({
+    ...r,
+    profiles: byId.has(r.user_id) ? { username: byId.get(r.user_id) } : null,
+  }));
 }
 
 // Onglet « Saisons parfaites » : les 30-0-0, les plus dominatrices d'abord.
-export function fetchPerfectSeasons() {
-  return supabaseFetch(lbUrl('tss.desc.nullslast', '&achieved_30_0_0=eq.true'));
+export async function fetchPerfectSeasons() {
+  return attachUsernames(
+    await supabaseFetch(lbUrl('tss.desc.nullslast', '&achieved_30_0_0=eq.true'))
+  );
 }
 
 // Onglet « Meilleures saisons » : au classement par points.
-export function fetchBestSeasons() {
-  return supabaseFetch(lbUrl('points.desc.nullslast,tss.desc.nullslast'));
+export async function fetchBestSeasons() {
+  return attachUsernames(
+    await supabaseFetch(lbUrl('points.desc.nullslast,tss.desc.nullslast'))
+  );
 }
 
 // Onglet « XI les plus forts » : par TSS.
-export function fetchTopTSS() {
-  return supabaseFetch(lbUrl('tss.desc.nullslast'));
+export async function fetchTopTSS() {
+  return attachUsernames(await supabaseFetch(lbUrl('tss.desc.nullslast')));
 }
 
 // ─── Admin (tableau de bord) ───────────────────────────────
