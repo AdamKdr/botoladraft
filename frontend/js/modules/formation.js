@@ -1,6 +1,7 @@
 // formation.js — STEP 5: formation selector with SVG mini-pitch diagram
 import { fetchFormations } from './database.js';
 import { state }           from '../main.js';
+import { showToast }       from './toast.js';
 
 // ─── Position layout map for SVG mini-pitch ───────────────
 // Each position has an [x%, y%] coordinate on a 100×140 viewBox
@@ -50,10 +51,18 @@ export async function initFormationScreen(onComplete) {
 
   grid.innerHTML = '';
 
+  // Joueurs gardés de la saison précédente : leurs postes doivent
+  // rentrer dans les slots de la formation choisie (ex. 3-5-2 n'a
+  // pas de CAM/LB/RB → grisée si on garde un CAM).
+  const carried = Array.isArray(state.carried) ? state.carried : [];
+
   for (const f of formations) {
     const card = document.createElement('div');
     card.className  = 'formation-card';
     card.dataset.id = f.id;
+
+    const incompatible = carried.length > 0 && !canHost(f.slots, carried);
+    if (incompatible) card.classList.add('formation-card-disabled');
 
     const svg = buildMiniPitch(f.slots);
 
@@ -64,6 +73,10 @@ export async function initFormationScreen(onComplete) {
     `;
 
     card.addEventListener('click', () => {
+      if (card.classList.contains('formation-card-disabled')) {
+        showToast(STR_NOT_FIT[currentLang()] || STR_NOT_FIT.fr, 2600);
+        return;
+      }
       document.querySelectorAll('.formation-card').forEach(c => c.classList.remove('selected'));
       card.classList.add('selected');
       state.formation = { id: f.id, name: f.name, label: f.label, slots: f.slots };
@@ -72,6 +85,28 @@ export async function initFormationScreen(onComplete) {
 
     grid.appendChild(card);
   }
+}
+
+// Une formation peut accueillir la dynastie si, pour chaque poste
+// gardé, le nombre de slots de ce poste est suffisant.
+function canHost(slots, carried) {
+  const counts = {};
+  for (const c of carried) counts[c.position] = (counts[c.position] || 0) + 1;
+  return Object.entries(counts).every(([pos, n]) => (slots[pos] || 0) >= n);
+}
+
+// Message « incompatible » (même clé de langue que le reste du jeu)
+const STR_NOT_FIT = {
+  fr: 'Tes joueurs gardés ne rentrent pas dans cette formation',
+  en: 'Your kept players don’t fit this formation',
+  ar: 'لاعبوك المحتفظ بهم لا يناسبون هذه الخطة',
+};
+function currentLang() {
+  try {
+    const l = localStorage.getItem('30-0-0.lang');
+    if (l === 'en' || l === 'ar' || l === 'fr') return l;
+  } catch { /* mode privé */ }
+  return 'fr';
 }
 
 // ─── Build SVG mini pitch for a slot map ─────────────────

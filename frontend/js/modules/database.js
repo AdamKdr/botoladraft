@@ -79,12 +79,13 @@ export async function saveSession(payload, userId = null) {
     return pickId(await post(full));
   } catch (e) {
     if (/PGRST204|42703/.test(e.message)) {
-      // Colonnes user_id/tss/points absentes → payload legacy
+      // Colonnes user_id/tss/points/carry_count absentes → payload legacy
       try {
         const legacy = { ...payload };
         delete legacy.user_id;
         delete legacy.tss;
         delete legacy.points;
+        delete legacy.carry_count;
         return pickId(await post(legacy));
       } catch (e2) {
         console.warn('Session save failed (non-critical):', e2.message);
@@ -118,11 +119,33 @@ function pickId(rows) {
 //
 // Règle produit : le classement est réservé aux comptes. On ne
 // renvoie QUE les saisons attribuées (user_id non nul) — une saison
-// anonyme n'y figure plus.
-const LB_SELECT = 'user_id,final_wins,final_draws,final_losses,final_position,achieved_30_0_0,created_at,tss,points';
+// anonyme n'y figure plus. carry_count (migration 004) alimente le
+// badge « dynastie » : une saison jouée avec des joueurs gardés
+// n'est pas comparable à un draft from scratch.
+const LB_SELECT = 'user_id,final_wins,final_draws,final_losses,final_position,achieved_30_0_0,created_at,tss,points,carry_count';
 
-function lbUrl(order, extra = '') {
-  return `game_sessions?select=${LB_SELECT}&user_id=not.is.null${extra}&order=${order}&limit=100`;
+// Avant 004, la colonne carry_count n'existe pas : on recharge sans
+// le badge plutôt que de casser les trois onglets (même logique que
+// le repli de saveSession).
+const LB_SELECT_LEGACY = LB_SELECT.replace(',carry_count', '');
+
+function lbUrl(order, extra = '', select = LB_SELECT) {
+  return `game_sessions?select=${select}&user_id=not.is.null${extra}&order=${order}&limit=100`;
+}
+
+// PGRST204 / 42703 = colonne absente → second essai sans carry_count.
+// ⚠️ `return await` est indispensable : sans await, la promesse est
+// renvoyée AVANT d'être rejetée, le catch ne voit rien et le repli ne
+// se déclenche jamais (bug réel, trouvé par le test e2e).
+async function fetchLb(order, extra = '') {
+  try {
+    return await supabaseFetch(lbUrl(order, extra));
+  } catch (e) {
+    if (/PGRST204|42703/.test(e.message)) {
+      return await supabaseFetch(lbUrl(order, extra, LB_SELECT_LEGACY));
+    }
+    throw e;
+  }
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -159,20 +182,20 @@ async function attachUsernames(rows) {
 // Onglet « Saisons parfaites » : les 30-0-0, les plus dominatrices d'abord.
 export async function fetchPerfectSeasons() {
   return attachUsernames(
-    await supabaseFetch(lbUrl('tss.desc.nullslast', '&achieved_30_0_0=eq.true'))
+    await fetchLb('tss.desc.nullslast', '&achieved_30_0_0=eq.true')
   );
 }
 
 // Onglet « Meilleures saisons » : au classement par points.
 export async function fetchBestSeasons() {
   return attachUsernames(
-    await supabaseFetch(lbUrl('points.desc.nullslast,tss.desc.nullslast'))
+    await fetchLb('points.desc.nullslast,tss.desc.nullslast')
   );
 }
 
 // Onglet « XI les plus forts » : par TSS.
 export async function fetchTopTSS() {
-  return attachUsernames(await supabaseFetch(lbUrl('tss.desc.nullslast')));
+  return attachUsernames(await fetchLb('tss.desc.nullslast'));
 }
 
 // ─── Admin (tableau de bord) ───────────────────────────────
@@ -189,6 +212,31 @@ export async function callRpc(name, params = {}) {
   return supabaseFetch(`rpc/${name}`, {
     method: 'POST',
     body: JSON.stringify(params),
+  });
+}
+
+// ─── Dynastie (migration 004-dynasty.sql) ────────────────
+// Jusqu'à 3 joueurs gardés d'une saison à l'autre. La table et la
+// fonction RPC n'existent que si 004 est appliqué : les appelants
+// testent DYNASTY_MISSING sur l'erreur pour masquer la carte
+// dynastie proprement (même logique de dégradation que pour 002/003).
+export const DYNASTY_MISSING = /PGRST205|PGRST202|42883/;
+
+// Les lignes de la dynastie du joueur connecté (RLS : les siennes
+// seulement). Shape: [{ player_id, position, season_id, team_name }]
+export async function fetchDynastyRows() {
+  return supabaseFetch(
+    'dynasty_players?select=player_id,position,season_id,team_name&order=created_at.asc'
+  );
+}
+
+// Remplace la dynastie du compte par les picks donnés. Le serveur
+// vérifie que chaque pick figure dans le selected_xi de la session —
+// pas de triche possible côté client.
+export async function saveDynasty(sessionId, picks) {
+  return callRpc('save_dynasty', {
+    p_session: sessionId,
+    p_picks:   picks,
   });
 }
 

@@ -691,7 +691,9 @@ function getRosterPlayers(players) {
   );
 }
 
-function normName(name) { return name.trim().toLowerCase(); }
+// Exportée : main.js s'en sert pour pré-remplir les noms de la
+// dynastie dans usedPlayerNames (anti re-draft du même joueur).
+export function normName(name) { return name.trim().toLowerCase(); }
 
 function shuffle(arr) {
   const a = [...arr];

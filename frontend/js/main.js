@@ -1,10 +1,11 @@
 import { initFormationScreen } from './modules/formation.js';
-import { initWheelScreen }     from './modules/wheel.js';
+import { initWheelScreen, normName } from './modules/wheel.js';
 import { initXIScreen }        from './modules/squad.js';
 import { runSimulation, computeTSS } from './modules/simulation.js';
 import { showResults, showScreen }   from './modules/ui.js';
 import { initAuthUI }                  from './modules/auth-ui.js';
 import { initLeaderboard, openLeaderboard } from './modules/leaderboard.js';
+import { initDynastyBanner }           from './modules/dynasty.js';
 import { bootSharedSeason, getSharedIdFromUrl } from './modules/share.js';
 
 // ─── Global game state ───────────────────────────────
@@ -15,6 +16,9 @@ export const state = {
   usedPlayerNames: new Set(),  // verrou global par PERSONNE (multi-saisons)
   expert:        false,  // notes cachées pendant le draft
   simulationResult: null,
+  // Dynastie (migration 004) : joueurs gardés de la saison précédente,
+  // pré-placés dans le XI au démarrage du draft. [] = draft from scratch.
+  carried:       [],     // [{ player, position, season_id, team_name }]
 };
 
 // ─── Onboarding modal (FR · EN · AR) ─────────────────
@@ -68,9 +72,10 @@ document.addEventListener('keydown', (e) => {
 });
 document.getElementById('btn-howto').addEventListener('click', openRules);
 
-// ─── Comptes + classement ────────────────────────────────
+// ─── Comptes + classement + dynastie ──────────────────────
 initAuthUI();
 initLeaderboard();
+initDynastyBanner();
 document.getElementById('btn-leaderboard').addEventListener('click', openLeaderboard);
 
 setLang(detectLang());
@@ -106,10 +111,16 @@ if (savedMode !== 'normal' && savedMode !== 'expert') savedMode = 'normal';
 setMode(savedMode);
 
 // ─── Screen routing ──────────────────────────────────
-document.getElementById('btn-start').addEventListener('click', () => {
+// Un draft, avec ou sans dynastie : les joueurs gardés sont posés
+// dans le XI dès la formation choisie (seedCarriedPlayers), la roue
+// ne propose que les postes restants, et le verrou global par
+// personne empêche de re-drafter un joueur déjà hérité.
+export function beginDraftFlow() {
   showScreen('screen-formation');
 
   initFormationScreen(() => {
+    seedCarriedPlayers();
+
     showScreen('screen-wheel');
 
     initWheelScreen(() => {
@@ -133,6 +144,25 @@ document.getElementById('btn-start').addEventListener('click', () => {
       });
     });
   });
+}
+
+// Pose les joueurs de la dynastie dans le XI. Leurs clubs ne
+// comptent pas dans le plafond d'apparitions (clubAppearances démarre
+// vide dans initWheelScreen) : un joueur hérité n'a pas été « tiré ».
+function seedCarriedPlayers() {
+  if (!state.carried || state.carried.length === 0) return;
+  for (const pick of state.carried) {
+    state.xi.push(pick);
+    state.usedPlayerIds.add(pick.player.id);
+    state.usedPlayerNames.add(normName(pick.player.name));
+  }
+}
+
+// « Lancer le Défi » = draft from scratch : on repart sans dynastie.
+// (La dynastie sauvegardée en base reste offerte via la bannière.)
+document.getElementById('btn-start').addEventListener('click', () => {
+  state.carried = [];
+  beginDraftFlow();
 });
 
 document.getElementById('btn-restart').addEventListener('click', () => {
@@ -141,6 +171,7 @@ document.getElementById('btn-restart').addEventListener('click', () => {
   state.usedPlayerIds = new Set();
   state.usedPlayerNames = new Set();
   state.simulationResult = null;
+  state.carried       = [];
   // En sortant d'une saison partagée, on nettoie aussi l'URL : sans
   // cela, un rechargement ramènerait la saison de l'autre joueur.
   if (getSharedIdFromUrl()) history.replaceState(null, '', location.pathname.replace(/\/s\/[0-9a-f-]{36}\/?$/i, '/'));

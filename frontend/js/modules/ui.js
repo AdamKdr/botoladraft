@@ -2,6 +2,7 @@
 import { saveSession } from './database.js';
 import { getUser, onChange as onAuthChange } from './auth.js';
 import { buildResultsAuthCard, openAuth } from './auth-ui.js';
+import { buildDynastyCard, resumePendingDynasty, isCarried } from './dynasty.js';
 import { showToast } from './toast.js';
 
 // ─── Screen router ────────────────────────────────────────
@@ -89,6 +90,7 @@ export function showResults(result, state, opts = {}) {
   const container = document.getElementById('results-container');
   container.innerHTML = '';
   pendingAuthSave = null;
+  savedSessionIdPromise = null;
 
   // 1 — Headline
   container.appendChild(buildHeadline(result));
@@ -140,17 +142,32 @@ export function showResults(result, state, opts = {}) {
   //     voulu : le classement ne se remplit que de saisons signées.
   if (options.save && me) {
     const payload = buildSessionPayload(result, state);
-    saveSession(payload, me.id).then((id) => {
+    savedSessionIdPromise = saveSession(payload, me.id).then((id) => {
       // L'id permet de fabriquer le lien partageable ; sans lui on
       // garde un partage texte-only plutôt que de bloquer le bouton.
       if (id && options.urlForId) setShareUrl(options.urlForId(id));
       else enableShare();
+      return id;
     });
   } else if (options.save) {
     pendingAuthSave = {
       payload: buildSessionPayload(result, state),
       urlForId: options.urlForId,
     };
+    savedSessionIdPromise = null; // n'existera qu'après l'inscription
+  }
+
+  // 9bis — Carte dynastie : garder jusqu'à 3 joueurs pour la saison
+  //        suivante (compte requis, même mécanique différée ci-dessus).
+  //        Pas sur la saison d'un autre joueur : on ne garde que SES
+  //        propres joueurs.
+  if (options.save) {
+    const dynSlot = document.createElement('div');
+    dynSlot.id = 'results-dynasty-slot';
+    dynSlot.appendChild(buildDynastyCard(result, {
+      savedSessionId: () => savedSessionIdPromise,
+    }));
+    container.appendChild(dynSlot);
   }
 
   // 10 — Celebration if 30-0-0
@@ -181,6 +198,9 @@ function buildSessionPayload(result, state) {
     // sur l'ancien format si elles n'existent pas encore côté base.
     tss:    Math.round(result.tss * 100) / 100,
     points: result.points,
+    // Joueurs hérités d'une dynastie (migration 004) — alimente le
+    // badge « 🛡 » du classement. 0 pour un draft from scratch.
+    carry_count: (state.carried && state.carried.length) || 0,
   };
 }
 
@@ -188,6 +208,10 @@ function buildSessionPayload(result, state) {
 // Enregistrée dès que le joueur s'inscrit/se connecte — tant qu'il
 // est encore sur l'écran des résultats.
 let pendingAuthSave = null;
+
+// Id de la session en cours de sauvegarde (Promise<string|null>).
+// La carte dynastie l'attend pour valider ses picks côté serveur.
+let savedSessionIdPromise = null;
 
 onAuthChange(async (session) => {
   if (!session || !pendingAuthSave) return;
@@ -204,7 +228,17 @@ onAuthChange(async (session) => {
   if (id && urlForId) setShareUrl(urlForId(id));
   else enableShare();
 
+  // Dynastie choisie avant l'inscription : maintenant que la saison
+  // existe (avec son id), on peut la sauvegarder — puis relancer le
+  // draft avec les joueurs gardés. resumePendingDynasty peut changer
+  // d'écran (startDynastyDraft) : c'est voulu, le joueur a cliqué.
+  if (id) {
+    savedSessionIdPromise = Promise.resolve(id);
+    await resumePendingDynasty(id);
+  }
+
   // La carte « crée un compte » devient « saison enregistrée ».
+  // (Peut être un no-op si la dynastie a déjà changé d'écran.)
   const slot = document.getElementById('results-auth-slot');
   if (slot) slot.replaceChildren(buildResultsAuthCard());
 });
@@ -383,11 +417,17 @@ function buildXIRecap(xi) {
       ? 'var(--gold-light)' : rating >= 78
       ? 'var(--text)' : 'var(--text-muted)';
 
+    // Joueur hérité de la dynastie : petit bouclier pour distinguer
+    // le noyau conservé des nouveaux drafts.
+    const shield = isCarried(player.id)
+      ? '<span class="recap-carry" title="Hérité de la saison précédente">🛡</span>'
+      : '';
+
     const row = document.createElement('div');
     row.className = 'recap-row';
     row.innerHTML = `
       <span class="recap-pos">${player.position}</span>
-      <span class="recap-name">${player.name}</span>
+      <span class="recap-name">${player.name}${shield}</span>
       <span class="recap-team">${pick.team_name || ''}</span>
       ${rating ? `<span class="recap-rating" style="color:${rColor}">${rating}</span>` : ''}
     `;

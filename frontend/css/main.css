@@ -146,6 +146,18 @@ html, body {
   border-color: var(--gold);
   background: var(--surface-2);
 }
+/* Formation incompatible avec les joueurs gardés (dynastie) :
+   grisée, non sélectionnable — un toast explique pourquoi. */
+.formation-card.formation-card-disabled {
+  opacity: 0.38;
+  filter: saturate(0.4);
+  cursor: not-allowed;
+}
+.formation-card.formation-card-disabled:hover {
+  border-color: var(--border);
+  background: var(--surface);
+  transform: none;
+}
 .formation-card .f-pitch {
   width: 80px;
   height: 112px;
@@ -898,6 +910,12 @@ html, body {
   font-weight: 600;
   color: var(--text);
 }
+/* Bouclier « hérité de la saison précédente » sur le récap du XI */
+.recap-carry {
+  margin-left: 6px;
+  font-size: 0.82rem;
+  cursor: help;
+}
 .recap-team {
   font-size: 0.75rem;
   color: var(--text-muted);
@@ -924,6 +942,101 @@ html, body {
 }
 .results-actions .btn-secondary { flex: 1; }
 .results-actions .btn-primary   { flex: 1; }
+
+/* ─── Dynastie (joueurs gardés d'une saison à l'autre) ── */
+/* Carte de l'écran résultats : choisir jusqu'à 3 joueurs à garder
+   pour le prochain draft. Même teinte or que la carte compte —
+   deux leviers de rétention côte à côte. */
+.dynasty-card {
+  margin-top: 20px;
+  padding: 18px 16px;
+  border: 1px solid rgba(212, 160, 23, 0.45);
+  border-radius: var(--radius-lg);
+  background: rgba(212, 160, 23, 0.06);
+}
+.dynasty-card[dir='rtl'] { text-align: right; }
+.dyn-title { margin: 0 0 8px; font-size: 1.05rem; color: var(--gold-light); }
+.dyn-body  { margin: 0 0 14px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; }
+
+.dyn-chips {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.dyn-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  padding: 8px 10px;
+  font-size: 0.82rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.dyn-chip:hover { border-color: rgba(212, 160, 23, 0.55); }
+.dyn-chip-selected,
+.dyn-chip-selected:hover {
+  border-color: var(--gold);
+  background: rgba(212, 160, 23, 0.14);
+}
+.dyn-chip-pos {
+  flex-shrink: 0;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 1px 6px;
+  letter-spacing: 0.04em;
+}
+.dyn-chip-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-weight: 600;
+}
+.dynasty-card[dir='rtl'] .dyn-chip-name { text-align: right; }
+.dyn-chip-rating {
+  flex-shrink: 0;
+  font-weight: 800;
+  font-size: 0.8rem;
+  color: var(--gold-light);
+}
+
+.dyn-counter {
+  margin: 0 0 12px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.dyn-cta { width: 100%; margin-top: 0; }
+.dyn-cta:disabled { opacity: 0.55; cursor: not-allowed; }
+.dyn-cta:disabled:hover { background: var(--red); }
+
+/* Bannière d'accueil « ta dynastie t'attend » : affichée au
+   retour d'un joueur connecté qui a des joueurs gardés en base. */
+.dynasty-banner {
+  max-width: 420px;
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid rgba(212, 160, 23, 0.45);
+  border-radius: var(--radius-lg);
+  background: rgba(212, 160, 23, 0.06);
+  text-align: center;
+}
+.dyn-banner-title { margin: 0 0 6px; font-size: 1rem; color: var(--gold-light); }
+.dyn-banner-body  { margin: 0 0 12px; font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; }
+.dyn-banner-cta   { margin-top: 0; }
 
 /* ─── Saison partagée (/s/<id>) ───────────────────── */
 /* Bandeau « tu regardes la saison de quelqu'un d'autre ».
@@ -1394,6 +1507,10 @@ html, body {
   .drum-window   { padding: 18px 16px; }
   .drum-reel     { font-size: 1.9rem; }
   .results-actions { padding: 16px 12px 28px; }
+  /* Chips dynastie : une seule colonne, les pseudos marocains
+     sont trop longs pour deux colonnes sur ces largeurs. */
+  .dyn-chips    { grid-template-columns: 1fr; }
+  .dynasty-card { padding: 16px 12px; }
 }
 
 /* Barre d'URL mobile : utiliser la hauteur visuelle réelle */

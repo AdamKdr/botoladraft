@@ -32,6 +32,7 @@ const STR = {
     perfect_summary: '{n} saison(s) parfaite(s) · {p} joueur(s)',
     pts: 'pts',
     you: 'Toi',
+    carry_title: 'Joueurs gardés d’une saison précédente (dynastie)',
   },
   en: {
     title: 'Leaderboard',
@@ -51,6 +52,7 @@ const STR = {
     perfect_summary: '{n} perfect season(s) · {p} player(s)',
     pts: 'pts',
     you: 'You',
+    carry_title: 'Players kept from a previous season (dynasty)',
   },
   ar: {
     title: 'التصنيف',
@@ -70,6 +72,7 @@ const STR = {
     perfect_summary: '{n} موسم كامل · {p} لاعبين',
     pts: 'نقطة',
     you: 'أنت',
+    carry_title: 'لاعبون محفوظون من موسم سابق (سلالة)',
   },
 };
 
@@ -151,21 +154,38 @@ function renderRows(rows) {
     if (me && row.user_id === me.id) line.classList.add('lb-me');
 
     const rank = el('span', 'lb-rank', String(i + 1));
-    const name = el('span', 'lb-name', playerName(row));
-    if (me && row.user_id === me.id) name.textContent += ` · ${t('you')}`;
+    const name = el('span', 'lb-name');
+    const nameText = el('span', 'lb-name-text', playerName(row));
+    if (me && row.user_id === me.id) nameText.textContent += ` · ${t('you')}`;
+    name.appendChild(nameText);
+
+    // Badge dynastie (🛡+N) : saison jouée avec des joueurs gardés.
+    // carry_count vaut 0 pour les saisons « from scratch ». Le badge
+    // vit DANS la cellule du pseudo pour ne pas décaler la grille.
+    const cc = Number(row.carry_count) || 0;
+    if (cc > 0 && cc <= 3) {
+      const carry = el('span', 'lb-carry', `🛡+${cc}`);
+      carry.title = t('carry_title');
+      name.appendChild(carry);
+    }
+
+    const cells = [rank, name];
 
     if (activeTab === 'tss' || activeTab === 'perfect') {
-      const tss = el('span', 'lb-tss', row.tss != null ? Number(row.tss).toFixed(1) : '—');
-      const when = el('span', 'lb-when', fmtDate(row.created_at));
-      line.append(rank, name, tss, when);
+      cells.push(
+        el('span', 'lb-tss', row.tss != null ? Number(row.tss).toFixed(1) : '—'),
+        el('span', 'lb-when', fmtDate(row.created_at)),
+      );
     } else {
       // Onglet « meilleures saisons » : W-D-L + points
-      const res = el('span', 'lb-result',
-        `${row.final_wins}-${row.final_draws}-${row.final_losses} · ${row.points != null ? row.points : '—'} ${t('pts')}`);
-      const tss = el('span', 'lb-tss', row.tss != null ? Number(row.tss).toFixed(1) : '—');
-      const when = el('span', 'lb-when', fmtDate(row.created_at));
-      line.append(rank, name, res, tss, when);
+      cells.push(
+        el('span', 'lb-result',
+          `${row.final_wins}-${row.final_draws}-${row.final_losses} · ${row.points != null ? row.points : '—'} ${t('pts')}`),
+        el('span', 'lb-tss', row.tss != null ? Number(row.tss).toFixed(1) : '—'),
+        el('span', 'lb-when', fmtDate(row.created_at)),
+      );
     }
+    line.append(...cells);
     box.appendChild(line);
   });
 }

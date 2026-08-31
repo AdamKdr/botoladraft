@@ -133,6 +133,42 @@ Supabase: it is on by default, so new players must click a confirmation link
 before signing in. Supabase's built-in sender is rate-limited to a few emails
 per hour on the free plan — for instant sign-ups you can turn it off.
 
+## Dynasty — keep up to 3 players 🛡
+
+Finish a season and the results screen offers to **carry up to 3 players from
+your XI into your next draft**: they are already on the pitch when the new
+draft starts, so you only draft the remaining 8.
+
+- **Hard cap of 3, never accumulating.** Each new selection *replaces* the
+  previous one server-side (`save_dynasty()` deletes then re-inserts). There is
+  no way to bank players across seasons.
+- **Account required.** A dynasty is server state, so it needs an account. A
+  signed-out player who picks players is asked to sign up, and both the season
+  and the dynasty are saved the moment the account exists (same deferred-save
+  mechanism as the season itself).
+- **Formation compatibility.** Carried positions must fit the formation's slots,
+  so incompatible formations are greyed out with an explanation. For example
+  3-5-2 has no CAM/LB/RB and 4-2-3-1 has no CM.
+- **🛡 badge on the leaderboard.** A season played with carried players shows
+  `🛡+N` — it is not comparable to a from-scratch draft. The carried players
+  also get a 🛡 in the XI recap.
+- **No cheating.** `save_dynasty()` is `SECURITY DEFINER` and checks that every
+  pick really appears in the `selected_xi` of a session owned by the caller —
+  you cannot claim a player you never drafted. The table has a read-only RLS
+  policy: all writes go through the RPC.
+
+### ⚠️ One-time migration 004 (owner action)
+
+Run `seed/004-dynasty.sql` in Supabase → SQL Editor (like 002 and 003, it
+cannot be applied over the REST API). It is idempotent and adds the
+`dynasty_players` table, the `game_sessions.carry_count` column, and the
+`save_dynasty()` RPC. It requires 002 (`game_sessions.user_id`) and raises a
+message pointing at it otherwise.
+
+Until it is run, everything else keeps working: the dynasty card shows a
+"coming soon" toast, the home banner stays hidden, and the leaderboard falls
+back to its pre-004 query instead of erroring.
+
 ## Admin dashboard
 
 `admin.html` is a private statistics and moderation console. It is **not**
@@ -244,6 +280,7 @@ seed/                 Data pipeline
 ├── seed-complete.sql     13 icon squads — idempotent (fixed UUIDs)
 ├── 002-auth-leaderboard.sql  profiles, user_id/tss/points, leaderboard RLS
 ├── 003-admin.sql         is_admin(), admin_overview(), moderation RPC
+├── 004-dynasty.sql       dynasty_players, carry_count, save_dynasty() RPC
 ├── apply-seed.js         Applies the seed via REST (needs service key in .env)
 └── test-parser.js        Validates the seed parser
 functions/            Cloudflare Pages Functions (server-side)
