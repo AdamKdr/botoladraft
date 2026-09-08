@@ -127,6 +127,18 @@
 
 .auth-submit { width: 100%; margin-top: 4px; }
 
+/* Lien vers /dashboard : un <a> habillé en bouton. Il faut donc
+   recopier ce que l'agent utilisateur fournit gratuitement à
+   <button> (bloc, centré, sans soulignement). */
+.auth-dash-link {
+  display: block;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+  margin-top: 16px;
+}
+.auth-dash-link:hover { text-decoration: none; }
+
 .auth-links { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .auth-link {
   border: 0;

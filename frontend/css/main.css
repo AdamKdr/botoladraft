@@ -117,6 +117,16 @@ html, body {
 }
 .btn-secondary:hover { background: var(--surface); }
 
+/* Jeton « saison icône garantie » — gagné à la roue quotidienne.
+   Doré pour se distinguer de la relance, qui est un droit de base. */
+.btn-icon-token {
+  width: 100%;
+  margin-top: 8px;
+  border-color: rgba(212, 160, 23, 0.55);
+  color: var(--gold);
+}
+.btn-icon-token:hover { background: rgba(212, 160, 23, 0.12); }
+
 /* ─── Formation grid ──────────────────────────────── */
 .formation-grid {
   display: grid;

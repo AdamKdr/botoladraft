@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mon compte · 30-0-0 | Le Défi Botola</title>
+
+  <!-- Page privée : il faut un compte pour y voir quoi que ce soit.
+       Un robot ne peut pas se connecter → la page serait du contenu
+       vide pour lui. D'où noindex + nofollow, et absence volontaire
+       du sitemap.xml (contrairement aux pages publiques). -->
+  <meta name="robots" content="noindex, nofollow" />
+
+  <meta name="theme-color" content="#0A0F0D" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="canonical" href="https://www.30-0-0.site/dashboard" />
+
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+
+  <!-- Volontairement aucun script AdSense ici : pas de publicité sur
+       un espace privé. -->
+</head>
+<body>
+
+  <header class="page-header">
+    <div class="page-header-inner">
+      <a class="page-brand" href="/">
+        <span class="page-brand-ar">٣٠-٠-٠</span>
+        <span class="page-brand-name">30-0-0</span>
+        <span class="page-brand-sub">Le Défi Botola</span>
+      </a>
+      <nav class="page-nav" aria-label="Navigation">
+        <a href="/"><span data-lang="fr">Jouer</span><span class="hidden" data-lang="en">Play</span><span class="hidden" data-lang="ar">العب</span></a>
+        <a href="/how-to-play"><span data-lang="fr">Comment jouer</span><span class="hidden" data-lang="en">How to play</span><span class="hidden" data-lang="ar">كيف تلعب</span></a>
+        <a href="/seasons"><span data-lang="fr">Les saisons</span><span class="hidden" data-lang="en">Seasons</span><span class="hidden" data-lang="ar">المواسم</span></a>
+        <a href="/legends"><span data-lang="fr">Les légendes</span><span class="hidden" data-lang="en">Legends</span><span class="hidden" data-lang="ar">الأساطير</span></a>
+        <a href="/dashboard" aria-current="page"><span data-lang="fr">Mon compte</span><span class="hidden" data-lang="en">My account</span><span class="hidden" data-lang="ar">حسابي</span></a>
+        <a href="/about"><span data-lang="fr">À propos</span><span class="hidden" data-lang="en">About</span><span class="hidden" data-lang="ar">حول</span></a>
+        <a href="/contact"><span data-lang="fr">Contact</span><span class="hidden" data-lang="en">Contact</span><span class="hidden" data-lang="ar">اتصل بنا</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-main dash-main">
+
+    <div class="doc-lang" role="group" aria-label="Langue / Language / اللغة">
+      <button type="button" data-lang="fr" class="active">FR</button>
+      <button type="button" data-lang="en">EN</button>
+      <button type="button" data-lang="ar">ع</button>
+    </div>
+
+    <!-- ══════════ 0. Chargement ══════════ -->
+    <div id="dash-loading" class="dash-state">
+      <div class="dash-spinner" aria-hidden="true"></div>
+      <p>
+        <span data-lang="fr">Chargement de votre compte…</span>
+        <span class="hidden" data-lang="en">Loading your account…</span>
+        <span class="hidden" data-lang="ar">جارٍ تحميل حسابك…</span>
+      </p>
+    </div>
+
+    <!-- ══════════ 1. Non connecté ══════════ -->
+    <div id="dash-gate" class="dash-state dash-gate hidden">
+      <h1 class="doc-title">
+        <span data-lang="fr">Mon compte</span>
+        <span class="hidden" data-lang="en">My account</span>
+        <span class="hidden" data-lang="ar">حسابي</span>
+      </h1>
+      <p class="dash-gate-text">
+        <span data-lang="fr">Vos statistiques, votre collection de légendes et votre roue quotidienne vivent ici — mais il faut un compte pour les conserver.</span>
+        <span class="hidden" data-lang="en">Your stats, your legend collection and your daily wheel all live here — but you need an account to keep them.</span>
+        <span class="hidden" data-lang="ar">إحصائياتك ومجموعة أساطيرك وعجلتك اليومية كلها هنا — لكن تحتاج إلى حساب للاحتفاظ بها.</span>
+      </p>
+      <a class="dash-btn dash-btn-primary" href="/">
+        <span data-lang="fr">Jouer et me connecter</span>
+        <span class="hidden" data-lang="en">Play and sign in</span>
+        <span class="hidden" data-lang="ar">العب وسجّل الدخول</span>
+      </a>
+      <p class="dash-gate-note">
+        <span data-lang="fr">Un compte ne sert qu'à une chose : que vos saisons ne se perdent pas quand vous changez de téléphone.</span>
+        <span class="hidden" data-lang="en">An account does one thing: your seasons are not lost when you change phone.</span>
+        <span class="hidden" data-lang="ar">الحساب يفعل شيئاً واحداً: مواسمك لا تضيع عند تغيير هاتفك.</span>
+      </p>
+    </div>
+
+    <!-- ══════════ 2. Connecté : le tableau de bord ══════════ -->
+    <div id="dash-app" class="hidden">
+
+      <div id="dash-notice" class="dash-notice hidden"></div>
+
+      <!-- Identité -->
+      <section class="dash-head">
+        <div>
+          <h1 class="doc-title" id="dash-hello">—</h1>
+          <p class="doc-updated" id="dash-sub">—</p>
+        </div>
+        <button type="button" id="dash-logout" class="dash-btn">
+          <span data-lang="fr">Se déconnecter</span>
+          <span class="hidden" data-lang="en">Sign out</span>
+          <span class="hidden" data-lang="ar">تسجيل الخروج</span>
+        </button>
+      </section>
+
+      <!-- Roue quotidienne -->
+      <section class="dash-section" id="dash-wheel-section">
+        <h2 class="dash-h2">
+          <span data-lang="fr">Roue quotidienne</span>
+          <span class="hidden" data-lang="en">Daily wheel</span>
+          <span class="hidden" data-lang="ar">العجلة اليومية</span>
+        </h2>
+        <div id="dash-wheel" class="dash-wheel"></div>
+      </section>
+
+      <!-- Statistiques -->
+      <section class="dash-section">
+        <h2 class="dash-h2">
+          <span data-lang="fr">Mes statistiques</span>
+          <span class="hidden" data-lang="en">My statistics</span>
+          <span class="hidden" data-lang="ar">إحصائياتي</span>
+        </h2>
+        <div id="dash-stats" class="dash-stats"></div>
+      </section>
+
+      <!-- Collection de légendes -->
+      <section class="dash-section">
+        <h2 class="dash-h2">
+          <span data-lang="fr">Légendes collectionnées</span>
+          <span class="hidden" data-lang="en">Legends collected</span>
+          <span class="hidden" data-lang="ar">الأساطير التي جمعتها</span>
+        </h2>
+        <div id="dash-legends" class="dash-legends"></div>
+      </section>
+
+      <!-- Historique -->
+      <section class="dash-section">
+        <h2 class="dash-h2">
+          <span data-lang="fr">Mes saisons</span>
+          <span class="hidden" data-lang="en">My seasons</span>
+          <span class="hidden" data-lang="ar">مواسمي</span>
+        </h2>
+        <div id="dash-seasons" class="dash-seasons"></div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <nav class="site-footer-inner" aria-label="Liens du site">
+      <a href="/">Accueil</a>
+      <a href="/#classement">Classement</a>
+      <a href="/how-to-play">Comment jouer</a>
+      <a href="/seasons">Les saisons icônes</a>
+      <a href="/legends">Les légendes</a>
+      <a href="/about">À propos</a>
+      <a href="/contact">Contact</a>
+      <a href="/privacy">Confidentialité</a>
+    </nav>
+    <p class="site-footer-legal">
+      30-0-0 · Le Défi Botola — projet de fan indépendant, non affilié à la FRMF,
+      à la LNFP ni aux clubs cités. Les noms de clubs et de joueurs sont utilisés
+      à titre informatif.
+    </p>
+  </footer>
+
+  <script src="js/pages.js"></script>
+  <script type="module" src="js/modules/dashboard.js"></script>
+</body>
+</html>

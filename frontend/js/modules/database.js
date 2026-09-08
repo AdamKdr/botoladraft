@@ -308,6 +308,132 @@ export async function isUsernameAvailable(username) {
   return rows.length === 0;
 }
 
+// ─── Portefeuille / roue quotidienne (migration 005) ──────
+// Le portefeuille est en lecture directe (RLS : sa propre ligne),
+// mais TOUTE écriture passe par une RPC SECURITY DEFINER : la roue
+// est tirée côté serveur, sinon n'importe qui se fabriquerait des
+// jetons depuis la console du navigateur.
+//
+// 005 n'est peut-être pas encore appliquée : PGRST205 = table
+// absente, PGRST202/42883 = fonction absente. L'appelant teste
+// WALLET_MISSING pour masquer proprement la section.
+export const WALLET_MISSING = /PGRST205|PGRST202|42883|42P01/;
+
+const WALLET_SELECT =
+  'user_id,reroll_bank,icon_pull_tokens,peek_tokens,carry_bonus_until,' +
+  'jackpot_player_id,last_spin_date,spins_total,streak_count,last_streak_date,flair';
+
+export async function fetchMyWallet(userId) {
+  if (!userId) return null;
+  try {
+    const rows = await supabaseFetch(
+      `player_wallet?select=${WALLET_SELECT}&user_id=eq.${encodeURIComponent(userId)}&limit=1`
+    );
+    return rows && rows.length ? rows[0] : null;
+  } catch (e) {
+    if (WALLET_MISSING.test(e.message)) return null;
+    throw e;
+  }
+}
+
+// Tire la roue du jour. Le serveur décide du lot — le client affiche.
+// Retourne { status, prize, convertedFrom, streak, wallet, legend }.
+export async function spinDaily() {
+  return callRpc('spin_daily');
+}
+
+// Enregistre la connexion du jour et renvoie la série. Idempotent
+// dans la journée : rappeler ne change rien.
+export async function claimStreak() {
+  return callRpc('claim_streak');
+}
+
+// Une relance bancarisée, consommée CÔTÉ SERVEUR au moment où elle
+// est réellement utilisée (pas à l'ouverture du draft : un draft
+// abandonné ne doit rien coûter).
+export async function spendReroll() {
+  return callRpc('spend_reroll');
+}
+
+// Un jeton « saison icon garantie ». Renvoie l'id de saison à forcer.
+export async function spendIconToken() {
+  return callRpc('spend_icon_token');
+}
+
+// Le jackpot : la légende du jour, posée d'office dans le XI du
+// prochain draft. Consommé côté serveur au moment où il est utilisé.
+export async function spendJackpot() {
+  return callRpc('spend_jackpot');
+}
+
+// Plafond de slots de dynastie : 3, ou 4 tant que le bonus « 4ᵉ slot
+// 24 h » gagné à la roue est actif. Le serveur tranche (005).
+export async function fetchDynastySlotLimit() {
+  try {
+    const v = await callRpc('dynasty_slot_limit');
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 1 ? n : 3;
+  } catch (e) {
+    if (WALLET_MISSING.test(e.message)) return 3;
+    throw e;
+  }
+}
+
+// Un joueur avec sa saison et son club — pour poser une légende
+// garantie dans le XI (même forme qu'un pick de dynastie).
+export async function fetchPlayerWithSeason(id) {
+  const rows = await supabaseFetch(
+    'players?select=id,name,position,overall_rating,season_id,' +
+    'seasons(id,label,teams(name,short_name))' +
+    `&id=eq.${encodeURIComponent(id)}&limit=1`
+  );
+  return rows && rows.length ? rows[0] : null;
+}
+
+// ─── Saisons jouées, avec leur XI ─────────────────────────
+// Pour les stats agrégées et le compteur « légendes collectionnées » :
+// il faut le détail des 11 joueurs de chaque saison, pas seulement
+// le résumé du classement.
+// Même échelle de repli que fetchMySessions() : `tss`/`points`
+// viennent de 003 et `carry_count` de 004, donc une base qui n'a
+// reçu que 002 doit quand même pouvoir afficher ses stats.
+const MY_XI_SELECTS = [
+  'id,formation_id,selected_xi,final_wins,final_draws,final_losses,' +
+  'final_position,achieved_30_0_0,created_at,tss,points,carry_count',
+  'id,formation_id,selected_xi,final_wins,final_draws,final_losses,' +
+  'final_position,achieved_30_0_0,created_at',
+];
+
+export async function fetchMySessionsWithXI(userId, limit = 200) {
+  if (!userId) return [];
+  let lastErr = null;
+  for (const sel of MY_XI_SELECTS) {
+    try {
+      // `await` indispensable : sans lui la promesse est renvoyée
+      // avant son rejet et le repli ne part jamais.
+      return await supabaseFetch(
+        `game_sessions?select=${sel}` +
+        `&user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=${limit}`
+      );
+    } catch (e) {
+      lastErr = e;
+      if (!/PGRST204|42703/.test(e.message)) break;
+    }
+  }
+  throw lastErr || new Error('fetchMySessionsWithXI: échec inconnu');
+}
+
+// ─── Légendes (joueurs à 90+) ─────────────────────────────
+// Sert de référentiel au compteur « légendes collectionnées » : on
+// affiche toutes les légendes et on coche celles déjà draftées.
+export async function fetchLegends() {
+  return supabaseFetch(
+    'players?select=id,name,position,overall_rating,season_id,' +
+    'seasons(id,label,year_start,teams(name,short_name))' +
+    '&overall_rating=gte.90&order=overall_rating.desc,name.asc'
+  );
+}
+
 // ─── Saison partageable ───────────────────────────────────
 // Une saison est publique : game_sessions est lisible par tous
 // (c'est ce qui alimente le classement), donc un visiteur non

@@ -7,6 +7,11 @@ import { initAuthUI }                  from './modules/auth-ui.js';
 import { initLeaderboard, openLeaderboard } from './modules/leaderboard.js';
 import { initDynastyBanner }           from './modules/dynasty.js';
 import { bootSharedSeason, getSharedIdFromUrl, openSeasonById } from './modules/share.js';
+import { isLogged }                    from './modules/auth.js';
+import { showToast }                   from './modules/toast.js';
+import {
+  spendJackpot, fetchPlayerWithSeason, WALLET_MISSING,
+} from './modules/database.js';
 
 // ─── Global game state ───────────────────────────────
 export const state = {
@@ -137,8 +142,39 @@ setMode(savedMode);
 // dans le XI dès la formation choisie (seedCarriedPlayers), la roue
 // ne propose que les postes restants, et le verrou global par
 // personne empêche de re-drafter un joueur déjà hérité.
-export function beginDraftFlow() {
+// ─── Jackpot : la légende du jour, posée d'office ────────
+// Gagné à la roue quotidienne (005). Le jeton est consommé CÔTÉ
+// SERVEUR au moment où le draft démarre, puis le joueur rejoint
+// `state.carried` : il sera donc placé sur le terrain comme un
+// joueur hérité d'une dynastie, sans coûter de tirage.
+async function claimJackpot() {
+  if (!isLogged()) return;
+  try {
+    const r = await spendJackpot();
+    if (!r || r.ok === false || !r.player_id) return;
+    const p = await fetchPlayerWithSeason(r.player_id);
+    if (!p) return;
+    const season = p.seasons;
+    const team   = season && season.teams;
+    state.carried = Array.isArray(state.carried) ? state.carried : [];
+    state.carried.push({
+      player:    p,
+      position:  p.position,
+      season_id: p.season_id,
+      team_name: team ? (team.short_name || team.name) : (season ? season.label : ''),
+    });
+    showToast(`⭐ ${p.name} rejoint ton draft !`);
+  } catch (e) {
+    if (!WALLET_MISSING.test(e.message)) console.error(e);
+  }
+}
+
+export async function beginDraftFlow() {
   showScreen('screen-formation');
+
+  // Avant de composer l'équipe : la légende garantie doit être sur
+  // le terrain dès l'écran de formation.
+  await claimJackpot();
 
   initFormationScreen(() => {
     seedCarriedPlayers();

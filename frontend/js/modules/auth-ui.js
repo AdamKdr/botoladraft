@@ -41,6 +41,7 @@ const STR = {
     toast_welcome: 'Bienvenue, {name} !',
     toast_logged_out: 'Déconnecté — tes saisons ne seront plus enregistrées.',
     logged_as: 'Connecté en tant que',
+    go_dashboard: 'Ouvrir mon espace compte',
     claim_title: 'Enregistre ta saison',
     claim_body: 'Crée un compte pour ajouter cette saison au classement et obtenir ton lien de partage.',
     claim_btn: 'Créer mon compte',
@@ -88,6 +89,7 @@ const STR = {
     toast_welcome: 'Welcome back, {name}!',
     toast_logged_out: 'Logged out — your seasons will no longer be saved.',
     logged_as: 'Signed in as',
+    go_dashboard: 'Open my account page',
     claim_title: 'Save your season',
     claim_body: 'Create an account to add this season to the leaderboard and get your share link.',
     claim_btn: 'Create my account',
@@ -134,6 +136,7 @@ const STR = {
     toast_welcome: 'مرحباً {name}!',
     toast_logged_out: 'تم تسجيل الخروج — لن تُحفظ مواسمك بعد الآن.',
     logged_as: 'مسجّل الدخول باسم',
+    go_dashboard: 'افتح صفحة حسابي',
     claim_title: 'احفظ موسمك',
     claim_body: 'أنشئ حساباً لإضافة هذا الموسم إلى التصنيف والحصول على رابط المشاركة.',
     claim_btn: 'أنشئ حسابي',
@@ -480,6 +483,13 @@ function buildAccountView() {
   v.appendChild(who);
   const mail = el('p', 'auth-who auth-who-mail');
   v.appendChild(mail);
+
+  // L'espace compte (roue, stats, collection) est une page à part :
+  // cette modale ne garde que l'essentiel, le reste vit sur /dashboard.
+  const dash = el('a', 'btn-secondary auth-submit auth-dash-link', t('go_dashboard'));
+  dash.href = '/dashboard';
+  v.appendChild(dash);
+
   const seasons = buildMySeasonsSection();
   v.appendChild(seasons);
   const out = el('button', 'btn-secondary auth-submit', t('logout_btn'));

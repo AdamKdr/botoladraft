@@ -1,7 +1,11 @@
 // wheel.js — draft piloté par le poste : on clique un poste du terrain,
 // la roue tourne POUR CE POSTE, puis on choisit un joueur de ce poste.
-import { fetchWheelEntries, fetchPlayersBySeason } from './database.js';
+import {
+  fetchWheelEntries, fetchPlayersBySeason,
+  fetchMyWallet, spendReroll, spendIconToken, WALLET_MISSING,
+} from './database.js';
 import { state }     from '../main.js';
+import { getUser }   from './auth.js';
 import { showToast } from './toast.js';
 
 // ─── Module state ─────────────────────────────────────────
@@ -14,6 +18,18 @@ let spinning        = false;
 let loading         = false;
 let onDoneCallback  = null;
 let rerollsLeft     = 3;
+
+// ─── Relances : 3 de base + la banque du portefeuille ──────
+// Les 3 de base se rechargent à chaque draft ; la banque (max 5,
+// gagnée à la roue quotidienne) persiste d'un draft à l'autre et
+// n'est décrémentée que CÔTÉ SERVEUR, au moment où elle est
+// réellement dépensée. On consomme donc les relances de base
+// d'abord : une banque pleine ne sert à rien si elle fond à
+// chaque draft.
+let baseRerolls     = 3;
+let bankedRerolls   = 0;
+let iconTokens      = 0;      // jetons « saison icône garantie »
+let forcedSeasonId  = null;   // saison imposée par un jeton, pour un tirage
 
 let targetPosition  = null;      // poste sélectionné sur le terrain (ex. 'ST')
 let deadSeasons     = new Set(); // saisons sans aucun joueur dispo au poste ciblé
@@ -198,7 +214,11 @@ export async function initWheelScreen(onComplete) {
   clubAppearances = {};
   currentEntry    = null;
   currentSquad    = [];
-  rerollsLeft     = MAX_REROLLS;
+  baseRerolls     = MAX_REROLLS;
+  bankedRerolls   = 0;
+  iconTokens      = 0;
+  forcedSeasonId  = null;
+  rerollsLeft     = MAX_REROLLS;   // + la banque, dès qu'elle est chargée
   targetPosition  = null;
   deadSeasons     = new Set();
   spinning        = false;
@@ -232,6 +252,17 @@ export async function initWheelScreen(onComplete) {
     btnReroll.parentNode.replaceChild(freshReroll, btnReroll);
     freshReroll.addEventListener('click', handleReroll);
   }
+
+  const btnToken = document.getElementById('btn-icon-token');
+  if (btnToken) {
+    const freshToken = btnToken.cloneNode(true);
+    btnToken.parentNode.replaceChild(freshToken, btnToken);
+    freshToken.addEventListener('click', handleIconToken);
+  }
+
+  // Best-effort, en tâche de fond : si le portefeuille n'est pas
+  // encore là, le draft se joue avec les 3 relances de base.
+  loadWallet();
 
   if (allEntries.length === 0) {
     loading = true;
@@ -324,7 +355,18 @@ async function handleSpin() {
   refreshControls();
   document.getElementById('squad-display')?.classList.add('hidden');
 
-  const winner = weightedRandom(pool);
+  // Jeton icône : la saison a été choisie côté serveur, le client ne
+  // fait que l'appliquer. Si elle n'a personne au poste visé, on
+  // retombe sur un tirage normal (le jeton est déjà consommé — on
+  // prévient donc le joueur plutôt que de lui voler le tour).
+  let winner = null;
+  if (forcedSeasonId) {
+    winner = pool.find((e) => e.seasons && e.seasons.id === forcedSeasonId) || null;
+    forcedSeasonId = null;
+    if (!winner) showToast('Saison icône sans joueur à ce poste — tirage normal.');
+  }
+  if (!winner) winner = weightedRandom(pool);
+
   await animateDrum(pool, winner, false);
 
   const season = winner.seasons;
@@ -362,10 +404,48 @@ async function handleSpin() {
   refreshControls();
 }
 
+// ─── Portefeuille (migration 005) ─────────────────────────
+// Relances bancarisées et jetons icône. Silencieux si 005 n'est pas
+// appliquée : le draft se joue alors exactement comme avant.
+async function loadWallet() {
+  const u = getUser();
+  if (!u) return;
+  try {
+    const w = await fetchMyWallet(u.id);
+    if (!w) return;
+    bankedRerolls = Number(w.reroll_bank) || 0;
+    iconTokens    = Number(w.icon_pull_tokens) || 0;
+    rerollsLeft   = baseRerolls + bankedRerolls;
+    refreshControls();
+  } catch (e) {
+    if (!WALLET_MISSING.test(e.message)) console.error(e);
+  }
+}
+
 // ─── Reroll: annule le tirage et relance la roue ──────────
-function handleReroll() {
+async function handleReroll() {
   if (spinning || loading || rerollsLeft <= 0 || !targetPosition) return;
-  rerollsLeft--;
+
+  // Les relances de base d'abord ; la banque ensuite, et elle est
+  // décrémentée par le serveur (pas par nous).
+  if (baseRerolls > 0) {
+    baseRerolls--;
+  } else if (bankedRerolls > 0) {
+    try {
+      const r = await spendReroll();
+      bankedRerolls = (r && r.ok)
+        ? (Number(r.reroll_bank) || 0)
+        : Math.max(0, bankedRerolls - 1);
+    } catch (e) {
+      // Réseau mort : on décrémente localement pour ne pas bloquer le
+      // joueur ; le serveur reste la référence au prochain chargement.
+      bankedRerolls = Math.max(0, bankedRerolls - 1);
+    }
+  } else {
+    return;
+  }
+  rerollsLeft = baseRerolls + bankedRerolls;
+
   // Le tirage est annulé : l'apparition du club ne compte plus
   const clubId = currentEntry?.seasons?.teams?.id;
   if (clubId && (clubAppearances[clubId] || 0) > 0) clubAppearances[clubId]--;
@@ -374,6 +454,36 @@ function handleReroll() {
   document.getElementById('season-card')?.classList.add('hidden');
   showToast(`Relance… ${rerollsLeft} restante${rerollsLeft > 1 ? 's' : ''}`);
   handleSpin();
+}
+
+// ─── Jeton « saison icône garantie » ──────────────────────
+async function handleIconToken() {
+  if (spinning || loading || iconTokens <= 0 || !targetPosition) return;
+  try {
+    const r = await spendIconToken();
+    if (!r || r.ok === false) {
+      iconTokens = 0;
+      refreshControls();
+      showToast('Plus de jeton icône.');
+      return;
+    }
+    iconTokens     = Number(r.icon_pull_tokens) || 0;
+    forcedSeasonId = r.season_id;
+    showToast('Saison icône garantie — la roue est verrouillée !');
+    // Un tirage déjà affiché doit être remplacé : on l'annule comme
+    // le ferait une relance (mais sans en consommer une).
+    if (currentEntry) {
+      const clubId = currentEntry?.seasons?.teams?.id;
+      if (clubId && (clubAppearances[clubId] || 0) > 0) clubAppearances[clubId]--;
+      currentEntry = null;
+      currentSquad = [];
+      document.getElementById('season-card')?.classList.add('hidden');
+    }
+    await handleSpin();
+  } catch (e) {
+    console.error(e);
+    showToast('Jeton icône indisponible.');
+  }
 }
 
 // Charge l'effectif du tirage (avec cache). Retourne null en cas d'échec.
@@ -525,16 +635,7 @@ function renderSquad(team, season, players) {
     posNeeded.appendChild(b);
   }
 
-  // Bouton relance : visible tant qu'il reste des relances
-  const btnReroll = document.getElementById('btn-reroll');
-  if (btnReroll) {
-    if (rerollsLeft > 0) {
-      btnReroll.textContent = `↻ Relancer (${rerollsLeft})`;
-      btnReroll.classList.remove('hidden');
-    } else {
-      btnReroll.classList.add('hidden');
-    }
-  }
+  refreshWalletButtons();
 
   const playerList = document.getElementById('player-list');
   playerList.innerHTML = '';
@@ -741,6 +842,37 @@ function refreshControls() {
 
   if (btn) { btn.textContent = text; btn.disabled = disabled; }
   if (hint) { hint.className = 'pitch-hint' + (cls ? ' ' + cls : ''); }
+
+  refreshWalletButtons();
+}
+
+// Relances (3 de base + banque) et jeton « saison icône garantie ».
+// Appelé par refreshControls() ET par renderSquad() : le compteur doit
+// être juste dès la sélection d'un poste, pas seulement après un
+// tirage.
+function refreshWalletButtons() {
+  const btnReroll = document.getElementById('btn-reroll');
+  if (btnReroll) {
+    if (rerollsLeft > 0) {
+      // « (3+2) » = 3 de base + 2 bancarisées : le joueur voit d'où
+      // vient son compteur.
+      const label = bankedRerolls > 0 ? `${baseRerolls}+${bankedRerolls}` : `${baseRerolls}`;
+      btnReroll.textContent = `↻ Relancer (${label})`;
+      btnReroll.classList.remove('hidden');
+    } else {
+      btnReroll.classList.add('hidden');
+    }
+  }
+
+  const btnToken = document.getElementById('btn-icon-token');
+  if (btnToken) {
+    if (iconTokens > 0 && targetPosition && !spinning && !loading) {
+      btnToken.textContent = `★ Saison icône garantie (${iconTokens})`;
+      btnToken.classList.remove('hidden');
+    } else {
+      btnToken.classList.add('hidden');
+    }
+  }
 }
 
 function ratingToColor(r) { return r >= 85 ? 'var(--gold-light)' : r >= 78 ? 'var(--text)' : 'var(--text-muted)'; }

@@ -18,6 +18,7 @@
 import {
   fetchDynastyRows,
   fetchPlayersByIds,
+  fetchDynastySlotLimit,
   saveDynasty,
   DYNASTY_MISSING,
 } from './database.js';
@@ -30,8 +31,8 @@ import { state, beginDraftFlow } from '../main.js';
 const STR = {
   fr: {
     title:        '🛡 Ta dynastie',
-    body:         'Garde jusqu’à 3 joueurs de cette saison : ton prochain draft démarre avec eux déjà sur le terrain.',
-    counter:      '{n}/3 choisis',
+    body:         'Garde jusqu’à {max} joueurs de cette saison : ton prochain draft démarre avec eux déjà sur le terrain.',
+    counter:      '{n}/{max} choisis',
     pick_first:   'Choisis au moins un joueur',
     start:        'Nouvelle saison avec ces joueurs',
     saving:       'Enregistrement…',
@@ -48,8 +49,8 @@ const STR = {
   },
   en: {
     title:        '🛡 Your dynasty',
-    body:         'Keep up to 3 players from this season — your next draft starts with them already on the pitch.',
-    counter:      '{n}/3 picked',
+    body:         'Keep up to {max} players from this season — your next draft starts with them already on the pitch.',
+    counter:      '{n}/{max} picked',
     pick_first:   'Pick at least one player',
     start:        'New season with these players',
     saving:       'Saving…',
@@ -66,8 +67,8 @@ const STR = {
   },
   ar: {
     title:        '🛡 سلالتك',
-    body:         'احتفظ بثلاثة لاعبين كحد أقصى من هذا الموسم — يبدأ مشروعك القادم وهم بالفعل على أرض الملعب.',
-    counter:      '{n}/3 مختار',
+    body:         'احتفظ بما يصل إلى {max} لاعبين من هذا الموسم — يبدأ مشروعك القادم وهم بالفعل على أرض الملعب.',
+    counter:      '{n}/{max} مختار',
     pick_first:   'اختر لاعباً واحداً على الأقل',
     start:        'موسم جديد مع هؤلاء اللاعبين',
     saving:       'جارٍ الحفظ…',
@@ -124,10 +125,13 @@ export function buildDynastyCard(result, ctx) {
   card.setAttribute('dir', isAr ? 'rtl' : 'ltr');
 
   card.appendChild(el('h4', 'dyn-title', t('title')));
-  card.appendChild(el('p', 'dyn-body', t('body')));
+  // Le plafond est lu côté serveur : 3, ou 4 tant que le bonus
+  // « 4ᵉ slot 24 h » gagné à la roue est actif (005).
+  const bodyNode = el('p', 'dyn-body', t('body'));
+  card.appendChild(bodyNode);
 
   const selected = new Set(); // index dans result.xi
-  const MAX = 3;
+  let MAX = 3;
 
   const chips = el('div', 'dyn-chips');
   const counter = el('p', 'dyn-counter');
@@ -135,7 +139,10 @@ export function buildDynastyCard(result, ctx) {
   cta.type = 'button';
 
   function refresh() {
-    counter.textContent = t('counter').replace('{n}', String(selected.size));
+    counter.textContent = t('counter')
+      .replace('{n}', String(selected.size))
+      .replace('{max}', String(MAX));
+    bodyNode.textContent = t('body').replace('{max}', String(MAX));
     chips.querySelectorAll('.dyn-chip').forEach((c, i) => {
       c.classList.toggle('dyn-chip-selected', selected.has(i));
       c.setAttribute('aria-pressed', String(selected.has(i)));
@@ -148,6 +155,12 @@ export function buildDynastyCard(result, ctx) {
       cta.textContent = getUser() ? t('start') : t('need_account');
     }
   }
+
+  // Plafond réel (3 ou 4). En cas d'échec on garde 3 : mieux vaut
+  // une limite trop basse qu'une sauvegarde refusée par le serveur.
+  fetchDynastySlotLimit()
+    .then((n) => { if (n > MAX) { MAX = n; refresh(); } })
+    .catch(() => { /* on reste à 3 */ });
 
   result.xi.forEach((pick, i) => {
     const chip = el('button', 'dyn-chip');

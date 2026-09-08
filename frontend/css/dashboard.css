@@ -1,0 +1,487 @@
+/* ============================================================
+   dashboard.css — espace compte (/dashboard).
+
+   Charge APRÈS pages.css, dont elle reprend les tokens.
+   Tout est pensé mobile d'abord ; le RTL arabe est géré avec
+   des propriétés logiques (margin-inline, text-align: start)
+   plutôt que left/right.
+   ============================================================ */
+
+.dash-main {
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 26px 18px 60px;
+}
+
+/* ─── États : chargement / barrière ───────────────────── */
+.dash-state {
+  text-align: center;
+  padding: 60px 10px;
+}
+
+.dash-spinner {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 18px;
+  border: 3px solid var(--border-strong);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: dash-spin 0.9s linear infinite;
+}
+
+@keyframes dash-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-spinner { animation-duration: 3s; }
+}
+
+.dash-gate-text,
+.dash-gate-note {
+  max-width: 46ch;
+  margin-inline: auto;
+  color: var(--text-muted);
+}
+
+.dash-gate-text  { margin-bottom: 26px; }
+.dash-gate-note  { margin-top: 22px; font-size: 0.88rem; }
+
+/* ─── Boutons ─────────────────────────────────────────── */
+.dash-btn {
+  display: inline-block;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 11px 20px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color 0.18s, background 0.18s, opacity 0.18s;
+}
+
+.dash-btn:hover:not(:disabled) { border-color: var(--gold); }
+
+.dash-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dash-btn-primary {
+  background: var(--green);
+  border-color: var(--green-light);
+  color: #fff;
+  font-weight: 600;
+}
+
+.dash-btn-primary:hover { background: var(--green-light); }
+
+/* ─── Bandeau d'avertissement ─────────────────────────── */
+.dash-notice {
+  background: rgba(193, 39, 45, 0.12);
+  border: 1px solid rgba(193, 39, 45, 0.45);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 26px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  text-align: start;
+}
+
+/* ─── En-tête de compte ───────────────────────────────── */
+.dash-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 30px;
+}
+
+.dash-head .doc-title  { margin-bottom: 2px; }
+.dash-head .doc-updated { margin-bottom: 0; }
+
+.dash-section { margin-bottom: 42px; }
+
+.dash-h2 {
+  font-size: 1.18rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  margin: 0 0 16px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+}
+
+/* ══════════════ Roue quotidienne ═══════════════════════ */
+.dash-wheel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px 18px 26px;
+  text-align: center;
+}
+
+.wheel-stage {
+  position: relative;
+  width: 232px;
+  height: 232px;
+  margin: 0 auto 20px;
+}
+
+/* Le repère : fixe, au-dessus de la roue, pointe vers le bas. */
+.wheel-pointer {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 11px solid transparent;
+  border-right: 11px solid transparent;
+  border-top: 20px solid var(--gold);
+  z-index: 3;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+}
+
+.wheel {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 4px solid var(--surface-2);
+  box-shadow: 0 0 0 1px var(--border-strong), 0 8px 26px rgba(0, 0, 0, 0.45);
+  /* Le dégradé est posé en ligne par le JS (segments proportionnels). */
+  transition: transform 4.2s cubic-bezier(0.16, 0.9, 0.28, 1);
+  will-change: transform;
+}
+
+.wheel-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 2px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  z-index: 2;
+}
+
+.wheel-actions { margin-bottom: 6px; }
+
+.wheel-hint {
+  margin: 14px 0 0;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  min-height: 1.4em;
+}
+
+.wheel-result {
+  margin-top: 20px;
+  padding: 18px 16px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  text-align: start;
+}
+
+.wheel-result:empty { display: none; }
+
+.wheel-result-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0 0 6px;
+  color: var(--gold);
+}
+
+.wheel-result-body {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.wheel-result-body strong { color: var(--text); }
+
+/* Compteurs du portefeuille */
+.dash-wallet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.wallet-chip {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wallet-chip b {
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.wallet-chip.is-empty { opacity: 0.5; }
+.wallet-chip.is-hot   { border-color: var(--gold); }
+.wallet-chip.is-hot b { color: var(--gold); }
+
+.wallet-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+.wallet-streak b { color: var(--gold); }
+
+/* ══════════════ Statistiques ═══════════════════════════ */
+.dash-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 16px 18px;
+  text-align: start;
+}
+
+.stat-value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-value small {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  margin-inline-start: 3px;
+}
+
+.stat-label {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.stat-card.is-gold .stat-value { color: var(--gold); }
+
+/* ══════════════ Collection de légendes ═════════════════ */
+.collect-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.collect-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.collect-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--green-light), var(--gold));
+  transition: width 0.6s ease;
+}
+
+.collect-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.collect-count b { color: var(--gold); }
+
+.collect-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+}
+
+.collect-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 12px 14px;
+  position: relative;
+  text-align: start;
+  /* Non obtenue : volontairement discrète, c'est une case à cocher. */
+  opacity: 0.5;
+  filter: grayscale(1);
+  transition: opacity 0.25s, filter 0.25s, border-color 0.25s;
+}
+
+.collect-card.got {
+  opacity: 1;
+  filter: none;
+  border-color: rgba(212, 160, 23, 0.55);
+  background: linear-gradient(180deg, rgba(212, 160, 23, 0.09), var(--surface) 62%);
+}
+
+.collect-rating {
+  position: absolute;
+  top: 9px;
+  inset-inline-end: 9px;
+  background: var(--gold);
+  color: var(--bg);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.collect-card:not(.got) .collect-rating {
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.collect-name {
+  font-size: 0.92rem;
+  font-weight: 600;
+  margin: 0 26px 3px 0;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+[dir="rtl"] .collect-name { margin: 0 0 3px 26px; }
+
+.collect-meta {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.collect-check {
+  position: absolute;
+  bottom: 9px;
+  inset-inline-end: 10px;
+  font-size: 0.95rem;
+  color: var(--gold);
+}
+
+/* ══════════════ Mes saisons ════════════════════════════ */
+.dash-seasons-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 52vh;
+  overflow-y: auto;
+}
+
+.dash-season {
+  display: block;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: border-color 0.18s;
+}
+
+.dash-season:hover,
+.dash-season:focus-visible { border-color: var(--gold); outline: none; }
+
+.dash-season-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.dash-season-date { font-size: 0.8rem; color: var(--text-muted); }
+
+.dash-season-badges { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+
+.dash-season-badge {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.dash-season-badge.gold {
+  background: rgba(212, 160, 23, 0.16);
+  border-color: rgba(212, 160, 23, 0.5);
+  color: var(--gold);
+}
+
+.dash-season-line {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.dash-season-line b { color: var(--text); font-weight: 600; }
+
+.dash-empty {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  padding: 18px 2px;
+  text-align: start;
+  line-height: 1.6;
+}
+
+.dash-error {
+  color: #ff9a9e;
+  font-size: 0.9rem;
+  padding: 14px 2px;
+  text-align: start;
+}
+
+/* ─── Mobile ──────────────────────────────────────────── */
+@media (max-width: 560px) {
+  .dash-main { padding: 20px 14px 48px; }
+  .wheel-stage { width: 200px; height: 200px; }
+  .wheel-center { width: 64px; height: 64px; font-size: 1.35rem; }
+  .dash-stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-value { font-size: 1.45rem; }
+  .collect-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+  .dash-head { align-items: flex-start; }
+}
+
+@media (max-width: 360px) {
+  .collect-grid { grid-template-columns: 1fr 1fr; }
+  .dash-stats { grid-template-columns: 1fr 1fr; }
+}
