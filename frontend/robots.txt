@@ -6,6 +6,7 @@ User-agent: *
 Allow: /
 
 # Page privée : tableau de bord d'administration, sans contenu public.
-Disallow: /admin.html
+# Préfixe : couvre /admin, /admin.html et tout ce qui commence par /admin.
+Disallow: /admin
 
 Sitemap: https://www.30-0-0.site/sitemap.xml

@@ -13,9 +13,13 @@
   Permissions-Policy: geolocation=(), microphone=(), camera=()
 
 # ── Admin : ne jamais indexer ─────────────────────────────────────
-# robots.txt bloque déjà l'exploration (Disallow: /admin.html), mais une
-# URL simplement « disallow » peut tout de même être indexée sur son URL
-# seule. X-Robots-Tag l'empêche.
+# robots.txt bloque déjà l'exploration (Disallow: /admin), mais une URL
+# simplement « disallow » peut tout de même être indexée sur son URL seule.
+# X-Robots-Tag l'empêche. Les deux formes sont listées car Cloudflare Pages
+# sert /admin ET redirige /admin.html vers /admin.
+/admin
+  X-Robots-Tag: noindex, nofollow
+
 /admin.html
   X-Robots-Tag: noindex, nofollow
 
