@@ -258,6 +258,48 @@ export async function fetchSessionsForStats(limit = 1000) {
   }
 }
 
+// ─── Mes saisons (tableau de bord du compte) ─────────────
+// Les saisons d'un compte, de la plus récente à la plus ancienne.
+//
+// `game_sessions` est lisible par tous (politique SELECT publique,
+// c'est ce qui alimente le classement) : on filtre donc sur
+// user_id = son propre id pour n'obtenir QUE son historique. Aucune
+// migration supplémentaire n'est nécessaire.
+//
+// Même échelle de repli que partout ailleurs : carry_count vient de
+// 004, tss/points de 002. Si `user_id` lui-même est absent (002 non
+// appliqué), les trois essais échouent et on propage la dernière
+// erreur — l'appelant affiche alors un état « indisponible » plutôt
+// qu'un historique vide qui ressemblerait à « tu n'as jamais joué ».
+const MY_SEASONS_SELECTS = [
+  'id,formation_id,final_wins,final_draws,final_losses,final_position,achieved_30_0_0,created_at,tss,points,carry_count',
+  'id,formation_id,final_wins,final_draws,final_losses,final_position,achieved_30_0_0,created_at,tss,points',
+  'id,formation_id,final_wins,final_draws,final_losses,final_position,achieved_30_0_0,created_at',
+];
+
+export async function fetchMySessions(userId, limit = 50) {
+  if (!userId) return [];
+  const url = (sel) =>
+    `game_sessions?select=${sel}&user_id=eq.${encodeURIComponent(userId)}` +
+    `&order=created_at.desc&limit=${limit}`;
+
+  let lastErr = null;
+  for (const sel of MY_SEASONS_SELECTS) {
+    try {
+      // ⚠️ `return await` indispensable : sans await la promesse est
+      // renvoyée avant son rejet, le catch ne voit rien et le repli
+      // ne se déclenche jamais (bug déjà rencontré sur fetchLb).
+      return await supabaseFetch(url(sel));
+    } catch (e) {
+      lastErr = e;
+      // Colonne absente → on retente avec moins de colonnes. Toute
+      // autre erreur (réseau, RLS) ne sera pas résolue en réessayant.
+      if (!/PGRST204|42703/.test(e.message)) break;
+    }
+  }
+  throw lastErr || new Error('fetchMySessions: échec inconnu');
+}
+
 // Disponibilité d'un pseudo (pré-vérification avant inscription).
 export async function isUsernameAvailable(username) {
   const rows = await supabaseFetch(

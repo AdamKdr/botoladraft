@@ -79,6 +79,10 @@ function st(key) {
 //   shareUrl  — URL de partage connue d'avance (mode saison partagée).
 //   urlForId  — (id) => URL, appelé dès que la sauvegarde a rendu un id.
 //   shared    — true = saison d'un autre joueur (bandeau + pas de carte compte).
+//   past      — true = SA propre ancienne saison, rouverte depuis le
+//               tableau de bord. Comme `shared` (rien à enregistrer) mais
+//               sans le bandeau : pas de carte compte ni de carte
+//               dynastie non plus, la saison est déjà jouée.
 //
 // Règle produit : le classement et le lien de partage sont réservés
 // aux comptes. Un joueur anonyme voit ses résultats mais sa saison
@@ -86,7 +90,7 @@ function st(key) {
 // cet écran (pendingAuthSave ci-dessous), ce qui est toute
 // l'incitation à s'inscrire.
 export function showResults(result, state, opts = {}) {
-  const options = { save: true, shareUrl: null, urlForId: null, shared: false, ...opts };
+  const options = { save: true, shareUrl: null, urlForId: null, shared: false, past: false, ...opts };
   const container = document.getElementById('results-container');
   container.innerHTML = '';
   pendingAuthSave = null;
@@ -128,7 +132,10 @@ export function showResults(result, state, opts = {}) {
   //        Sinon : carte compte « revendique ta saison ».
   if (options.shared) {
     container.appendChild(buildSharedBanner(result));
-  } else {
+  } else if (!options.past) {
+    // Saison déjà jouée et déjà enregistrée : rien à revendiquer, et
+    // surtout pas de carte dynastie (on ne garde des joueurs que sur
+    // une saison qui vient d'être simulée).
     const slot = document.createElement('div');
     slot.id = 'results-auth-slot';
     slot.appendChild(buildResultsAuthCard());

@@ -6,7 +6,7 @@ import { showResults, showScreen }   from './modules/ui.js';
 import { initAuthUI }                  from './modules/auth-ui.js';
 import { initLeaderboard, openLeaderboard } from './modules/leaderboard.js';
 import { initDynastyBanner }           from './modules/dynasty.js';
-import { bootSharedSeason, getSharedIdFromUrl } from './modules/share.js';
+import { bootSharedSeason, getSharedIdFromUrl, openSeasonById } from './modules/share.js';
 
 // ─── Global game state ───────────────────────────────
 export const state = {
@@ -92,6 +92,13 @@ initAuthUI();
 initLeaderboard();
 initDynastyBanner();
 document.getElementById('btn-leaderboard').addEventListener('click', openLeaderboard);
+
+// Rouvrir une de ses anciennes saisons depuis le tableau de bord.
+// auth-ui émet l'événement (il ne peut pas importer share.js : cycle).
+document.addEventListener('30-0-0:open-season', (e) => {
+  const id = e.detail && e.detail.id;
+  if (id) openSeasonById(id);
+});
 
 setLang(detectLang());
 // Première visite uniquement — sauf si l'on arrive par un lien de

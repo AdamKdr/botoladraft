@@ -6,7 +6,7 @@
 // et suivent la langue du jeu (clé localStorage « 30-0-0.lang »).
 
 import * as auth from './auth.js';
-import { isUsernameAvailable } from './database.js';
+import { isUsernameAvailable, fetchMySessions } from './database.js';
 import { showToast } from './toast.js';
 
 // ─── i18n ─────────────────────────────────────────────────
@@ -46,6 +46,17 @@ const STR = {
     claim_btn: 'Créer mon compte',
     view_leaderboard: 'Voir le classement',
     saved_as: 'Saison enregistrée dans le classement — {name}',
+    // « Mes saisons » : historique du compte, dans la modale.
+    my_seasons:      'Mes saisons',
+    seasons_loading: 'Chargement…',
+    seasons_empty:   'Aucune saison enregistrée pour l\'instant.',
+    seasons_error:   'Impossible de charger tes saisons.',
+    seasons_retry:   'Réessayer',
+    seasons_wdl:     '{w}V · {d}N · {l}D',
+    seasons_pts:     '{n} pts',
+    seasons_pos:     '#{n}',
+    seasons_tss:     'TSS {n}',
+    seasons_open:    'Revoir cette saison',
   },
   en: {
     chip_login: 'Log in',
@@ -82,6 +93,16 @@ const STR = {
     claim_btn: 'Create my account',
     view_leaderboard: 'View leaderboard',
     saved_as: 'Season saved to the leaderboard — {name}',
+    my_seasons:      'My seasons',
+    seasons_loading: 'Loading…',
+    seasons_empty:   'No saved season yet.',
+    seasons_error:   'Could not load your seasons.',
+    seasons_retry:   'Retry',
+    seasons_wdl:     '{w}W · {d}D · {l}L',
+    seasons_pts:     '{n} pts',
+    seasons_pos:     '#{n}',
+    seasons_tss:     'TSS {n}',
+    seasons_open:    'Reopen this season',
   },
   ar: {
     chip_login: 'دخول',
@@ -118,6 +139,16 @@ const STR = {
     claim_btn: 'أنشئ حسابي',
     view_leaderboard: 'عرض التصنيف',
     saved_as: 'تم حفظ الموسم في التصنيف — {name}',
+    my_seasons:      'مواسمي',
+    seasons_loading: 'جارٍ التحميل…',
+    seasons_empty:   'لا يوجد موسم محفوظ بعد.',
+    seasons_error:   'تعذّر تحميل مواسمك.',
+    seasons_retry:   'أعد المحاولة',
+    seasons_wdl:     'فوز {w} · تعادل {d} · خسارة {l}',
+    seasons_pts:     '{n} نقطة',
+    seasons_pos:     '#{n}',
+    seasons_tss:     'TSS {n}',
+    seasons_open:    'إعادة فتح هذا الموسم',
   },
 };
 
@@ -327,6 +358,121 @@ function buildForgotView() {
   return v;
 }
 
+// ─── « Mes saisons » ─────────────────────────────────────
+// Historique des saisons du compte. Chaque ligne rouvre l'écran de
+// résultats complet (XI, stats, lien de partage) — c'est le même
+// chemin de réhydratation qu'un lien /s/<id>, donc zéro code en
+// double et un rendu identique.
+//
+// auth-ui n'importe PAS share.js : ui.js → auth-ui.js → share.js →
+// ui.js serait un cycle d'imports. On passe par un événement, comme
+// le fait déjà le bouton « Voir le classement » ; main.js écoute et
+// appelle openSeasonById().
+const DATE_LOCALE = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' };
+
+// Rechargement borné : la modale s'ouvre souvent juste pour vérifier
+// son pseudo, inutile de rejouer la requête à chaque fois.
+let seasonsCache = { userId: null, at: 0 };
+
+function fmtDate(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  try {
+    return d.toLocaleDateString(DATE_LOCALE[currentLang()] || 'fr-FR', {
+      day: '2-digit', month: 'short', year: 'numeric',
+    });
+  } catch { /* navigateur sans ICU complet */ }
+  return String(iso).slice(0, 10);
+}
+
+function buildMySeasonsSection() {
+  const box  = el('section', 'my-seasons');
+  const list = el('div', 'my-seasons-list');
+  box.appendChild(el('h4', 'my-seasons-title', t('my_seasons')));
+  box.appendChild(list);
+  box._load = () => loadMySeasons(list);
+  return box;
+}
+
+async function loadMySeasons(list) {
+  const u = auth.getUser();
+  list.className = 'my-seasons-list';
+  list.innerHTML = '';
+  if (!u) return;
+
+  list.appendChild(el('p', 'my-seasons-note', t('seasons_loading')));
+
+  let rows;
+  try {
+    rows = await fetchMySessions(u.id);
+  } catch (e) {
+    console.warn('Mes saisons :', e && e.message);
+    list.innerHTML = '';
+    list.appendChild(el('p', 'my-seasons-note my-seasons-error', t('seasons_error')));
+    const retry = el('button', 'auth-link', t('seasons_retry'));
+    retry.type = 'button';
+    retry.addEventListener('click', () => loadMySeasons(list));
+    list.appendChild(retry);
+    return;
+  }
+
+  list.innerHTML = '';
+  if (!Array.isArray(rows) || rows.length === 0) {
+    list.appendChild(el('p', 'my-seasons-note', t('seasons_empty')));
+    return;
+  }
+  for (const row of rows) list.appendChild(seasonRow(row));
+}
+
+function seasonRow(row) {
+  const w   = row.final_wins  || 0;
+  const d   = row.final_draws || 0;
+  const l   = row.final_losses || 0;
+  // `points` n'existe qu'après 002 : recalcul de sécurité, comme share.js.
+  const pts = Number.isFinite(row.points) ? row.points : (w * 3 + d);
+  const tss = Number(row.tss);
+
+  const item = el('div', 'my-season');
+  item.setAttribute('role', 'button');
+  item.tabIndex = 0;
+  item.title = t('seasons_open');
+
+  const top = el('div', 'my-season-top');
+  top.appendChild(el('span', 'my-season-date', fmtDate(row.created_at)));
+  const badges = el('span', 'my-season-badges');
+  if (row.achieved_30_0_0) badges.appendChild(el('span', 'my-season-badge gold', '🏆 30-0-0'));
+  if (row.carry_count)     badges.appendChild(el('span', 'my-season-badge', `🛡 +${row.carry_count}`));
+  top.appendChild(badges);
+  item.appendChild(top);
+
+  const line = el('div', 'my-season-line');
+  const seg = (text, cls) => line.appendChild(el('span', cls, text));
+  seg(t('seasons_wdl').replace('{w}', w).replace('{d}', d).replace('{l}', l), 'my-season-wdl');
+  seg('·', 'my-season-dot');
+  seg(t('seasons_pts').replace('{n}', pts), 'my-season-pts');
+  if (row.final_position) {
+    seg('·', 'my-season-dot');
+    seg(t('seasons_pos').replace('{n}', row.final_position), 'my-season-pos');
+  }
+  if (tss > 0) {
+    seg('·', 'my-season-dot');
+    seg(t('seasons_tss').replace('{n}', tss.toFixed(1)), 'my-season-tss');
+  }
+  item.appendChild(line);
+
+  const open = () => {
+    closeAuth();
+    document.dispatchEvent(
+      new CustomEvent('30-0-0:open-season', { detail: { id: row.id } })
+    );
+  };
+  item.addEventListener('click', open);
+  item.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+  });
+  return item;
+}
+
 function buildAccountView() {
   const v = el('div', 'auth-view');
   v.appendChild(el('h3', 'auth-title', t('account_title')));
@@ -334,6 +480,8 @@ function buildAccountView() {
   v.appendChild(who);
   const mail = el('p', 'auth-who auth-who-mail');
   v.appendChild(mail);
+  const seasons = buildMySeasonsSection();
+  v.appendChild(seasons);
   const out = el('button', 'btn-secondary auth-submit', t('logout_btn'));
   out.type = 'button';
   out.addEventListener('click', async () => {
@@ -346,6 +494,13 @@ function buildAccountView() {
     const u = auth.getUser();
     who.textContent  = u ? `${t('logged_as')} ${u.user_metadata?.username || ''}` : '';
     mail.textContent = u ? u.email : '';
+    // Au maximum une requête toutes les 30 s (ou à chaque changement
+    // de compte) : la modale s'ouvre souvent juste pour le pseudo.
+    const now = Date.now();
+    if (u && (seasonsCache.userId !== u.id || now - seasonsCache.at > 30000)) {
+      seasonsCache = { userId: u.id, at: now };
+      seasons._load();
+    }
   };
   return v;
 }

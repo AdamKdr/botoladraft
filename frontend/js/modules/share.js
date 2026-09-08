@@ -45,7 +45,22 @@ export function getSharedIdFromUrl() {
 export async function bootSharedSeason() {
   const id = getSharedIdFromUrl();
   if (!id) return false;
+  return openSeason(id, { shared: true });
+}
 
+// Rouvre une saison DÉJÀ jouée depuis le tableau de bord du compte.
+// Même rendu que le lien partagé (le joueur retrouve son XI, ses
+// stats et son lien), mais :
+//   • pas de bandeau « saison d'un autre joueur » — c'est la sienne ;
+//   • `past: true` supprime la carte « enregistre ta saison » et la
+//     carte dynastie, qui n'ont aucun sens sur une saison passée ;
+//   • `save: false` (porté par renderShared) : la re-sauvegarder
+//     la dupliquerait au classement.
+export async function openSeasonById(id) {
+  return openSeason(id, { shared: false, past: true });
+}
+
+async function openSeason(id, opts) {
   showScreen('screen-results');
   const container = document.getElementById('results-container');
   container.innerHTML = '<p class="shared-loading">⏳</p>';
@@ -53,15 +68,15 @@ export async function bootSharedSeason() {
   try {
     const row = await fetchSharedSession(id);
     if (!row) return renderNotFound(container);
-    await renderShared(container, row, id);
+    await renderShared(container, row, id, opts);
     return true;
   } catch (e) {
-    console.warn('Shared season load failed:', e && e.message);
+    console.warn('Season load failed:', e && e.message);
     return renderNotFound(container);
   }
 }
 
-async function renderShared(container, row, id) {
+async function renderShared(container, row, id, opts = {}) {
   const picks = Array.isArray(row.selected_xi) ? row.selected_xi : [];
   // Filtrage défensif : une ligne ancienne ou corrompue ne doit pas
   // produire une requête `in.()` invalide qui casserait toute la page.
@@ -83,7 +98,8 @@ async function renderShared(container, row, id) {
   showResults(result, null, {
     save:     false, // surtout pas : cela dupliquerait la saison au classement
     shareUrl: shareUrl(id),
-    shared:   true,
+    shared:   !!opts.shared,
+    past:     !!opts.past,
   });
 }
 
