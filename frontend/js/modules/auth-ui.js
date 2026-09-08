@@ -194,7 +194,8 @@ function buildDOM() {
   // admin ; il n'est référencé dans aucun pied de page ni sitemap.
   // (La sécurité réelle est côté serveur : la RPC refuse les autres.)
   adminLink = el('a', 'admin-link hidden', '⚙ Admin');
-  adminLink.href = 'admin.html';
+  // Idem : /admin est servi directement, /admin.html redirigerait en 307.
+  adminLink.href = '/admin';
   adminLink.title = 'Administration';
   document.body.appendChild(adminLink);
 

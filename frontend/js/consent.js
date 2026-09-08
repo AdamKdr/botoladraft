@@ -147,7 +147,9 @@
 
     var link = document.createElement('a');
     link.className = 'consent-link';
-    link.href = 'privacy.html';
+    // URL racine absolue et sans extension : Cloudflare sert /privacy
+    // directement, alors que /privacy.html prendrait une redirection 307.
+    link.href = '/privacy';
     link.textContent = copy.link;
     msg.appendChild(document.createTextNode(' '));
     msg.appendChild(link);
