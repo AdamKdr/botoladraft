@@ -7,19 +7,96 @@
        sans lui, les ressources relatives se résoudraient en /s/css/…
        et la page se chargerait à vide. -->
   <base href="/" />
-  <meta name="description" content="Bâtis le meilleur XI historique du Botola. 30 matchs, 30 victoires, zéro défaite. De WAC 1978/79 à la Botola 2025/26." />
+  <title>30-0-0 · Jeu de Draft Football Maroc — Le Défi Botola</title>
+  <meta name="description" content="Jeu de draft football marocain gratuit : tire une saison de Botola au sort, drafte ton XI de légendes et vise la saison parfaite 30-0-0." />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+  <meta name="author" content="30-0-0" />
   <meta name="theme-color" content="#0A0F0D" />
   <link rel="canonical" href="https://www.30-0-0.site/" />
-  <meta property="og:title" content="30-0-0 | Le Défi Botola" />
-  <meta property="og:description" content="Tire un club au sort — Raja 99/00, WAC 92/93, FAR 85/86 — bâtis ton XI de légendes et vise la saison parfaite 30-0-0." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+  <!-- Open Graph / Twitter. Les URL d'image doivent être ABSOLUES : les
+       robots sociaux (Facebook, X, WhatsApp, Discord, Slack) n'interprètent
+       pas <base href="/">, une URL relative casse l'aperçu. -->
+  <meta property="og:site_name" content="30-0-0 | Le Défi Botola" />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="og-season.png" />
+  <meta property="og:url" content="https://www.30-0-0.site/" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:locale:alternate" content="en_US" />
+  <meta property="og:locale:alternate" content="ar_MA" />
+  <meta property="og:title" content="30-0-0 · Le Défi Botola — bâtis le XI parfait du football marocain" />
+  <meta property="og:description" content="Tire un club au sort — Raja 99/00, Wydad 92/93, AS FAR 85/86 — drafte ton XI de légendes et tente la saison parfaite : 30 victoires, 0 nul, 0 défaite." />
+  <meta property="og:image" content="https://www.30-0-0.site/og-season.png" />
+  <meta property="og:image:secure_url" content="https://www.30-0-0.site/og-season.png" />
+  <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="30-0-0 · Le Défi Botola — le draft de légendes du championnat marocain" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="og-season.png" />
-  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <title>30-0-0 | Le Défi Botola</title>
+  <meta name="twitter:title" content="30-0-0 · Le Défi Botola — bâtis le XI parfait du football marocain" />
+  <meta name="twitter:description" content="Tire une saison de Botola au sort, drafte ton XI de légendes et tente la saison parfaite : 30 victoires, 0 nul, 0 défaite." />
+  <meta name="twitter:image" content="https://www.30-0-0.site/og-season.png" />
+  <meta name="twitter:image:alt" content="30-0-0 · Le Défi Botola — le draft de légendes du championnat marocain" />
+
+  <!-- Les données du jeu viennent de Supabase : on ouvre la connexion TLS
+       pendant que le HTML/CSS se parse, au lieu d'attendre le premier fetch. -->
+  <link rel="preconnect" href="https://cicgcszmfpanlbwcxfwo.supabase.co" crossorigin />
+  <link rel="dns-prefetch" href="https://cicgcszmfpanlbwcxfwo.supabase.co" />
+
+  <!-- Données structurées (schema.org) : WebSite + jeu. Aident Google à
+       comprendre de quoi parle la page et alimentent les extraits enrichis. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://www.30-0-0.site/#website",
+        "url": "https://www.30-0-0.site/",
+        "name": "30-0-0 | Le Défi Botola",
+        "description": "Jeu de draft football marocain : compose le meilleur XI de l'histoire du Botola et tente la saison parfaite 30-0-0.",
+        "inLanguage": ["fr", "en", "ar"],
+        "publisher": { "@id": "https://www.30-0-0.site/#organization" }
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://www.30-0-0.site/#organization",
+        "name": "30-0-0",
+        "url": "https://www.30-0-0.site/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://www.30-0-0.site/og-season.png",
+          "width": 1200,
+          "height": 630
+        }
+      },
+      {
+        "@type": "VideoGame",
+        "@id": "https://www.30-0-0.site/#game",
+        "name": "30-0-0 — Le Défi Botola",
+        "alternateName": ["Le Défi 30-0-0", "30-0-0 Botola Draft"],
+        "url": "https://www.30-0-0.site/",
+        "image": "https://www.30-0-0.site/og-season.png",
+        "description": "Jeu de draft sur le championnat du Maroc de football. Tire au sort une saison de Botola — icône (Raja 96/97, Wydad 92/93, AS FAR 85/86) ou actuelle 2025/26 — drafte un joueur par poste, verrouillé pour toute la partie, puis simule 30 matchs. L'objectif : 30 victoires, 0 nul, 0 défaite.",
+        "genre": ["Sport", "Football", "Draft", "Simulation"],
+        "gamePlatform": ["Web", "Mobile"],
+        "playMode": "SinglePlayer",
+        "applicationCategory": "Game",
+        "operatingSystem": "Any (navigateur web)",
+        "isAccessibleForFree": true,
+        "numberOfPlayers": { "@type": "QuantitativeValue", "value": 1 },
+        "inLanguage": ["fr", "en", "ar"],
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "MAD",
+          "availability": "https://schema.org/InStock"
+        },
+        "publisher": { "@id": "https://www.30-0-0.site/#organization" }
+      }
+    ]
+  }
+  </script>
   <!-- Critical inline CSS: hides all screens + the onboarding modal before external CSS loads -->
   <style>
     .screen { display: none; }
@@ -201,6 +278,73 @@
            data-ad-format="auto"
            data-full-width-responsive="true"></ins>
     </div>
+
+    <!-- ══════════ CONTENU ÉDITORIAL ══════════
+         Le bloc de jeu au-dessus est une interface : il ne dit pas à un moteur
+         de recherche de quoi parle la page. Ce bloc apporte le texte, les
+         titres et les liens internes qui permettent de se positionner sur
+         « jeu de draft football marocain / Botola ». Il reste sous le jeu :
+         le joueur qui lance une partie ne le voit qu'en scrollant. -->
+    <section class="seo-block" aria-labelledby="seo-title">
+
+      <h2 id="seo-title">30-0-0 : le jeu de draft 100 % football marocain</h2>
+
+      <p>
+        <strong>30-0-0 · Le Défi Botola</strong> est un jeu de draft en ligne
+        gratuit, jouable directement dans le navigateur, sur mobile comme sur
+        ordinateur, sans inscription obligatoire. Le principe tient en une
+        phrase : composer le plus grand <strong>XI de l'histoire du
+        championnat du Maroc</strong>, puis survivre à trente matchs sans un
+        seul match nul et sans une seule défaite — le 30-0-0 que personne
+        n'a jamais réalisé.
+      </p>
+
+      <h3>Une roue de saisons, onze postes à pourvoir</h3>
+      <p>
+        À chaque poste du terrain, une roue tire au sort une véritable saison
+        du <strong>Botola Pro</strong>. Deux bassins se mélangent : les
+        <a href="seasons.html">saisons icônes</a> — le Raja Club Athletic
+        96/97 et 99/00, le Wydad Athletic Club 78/79 et 92/93, l'AS FAR 85/86,
+        le RS Berkane 24/25 — et les effectifs de la saison en cours. Les
+        équipes icônes sont rares et mieux notées, mais chaque joueur drafté
+        est <strong>verrouillé pour toute la partie</strong>, dans toutes ses
+        saisons : prendre Naybet 92/93 le fait disparaître partout ailleurs.
+        Trois relances seulement sont accordées.
+      </p>
+
+      <h3>De la constitution du XI à la simulation des trente matchs</h3>
+      <p>
+        Une fois les onze postes pourvus, la force de ton équipe (TSS) est
+        calculée puis la saison est simulée match par match. Le mode
+        <strong>Normal</strong> laisse les notes visibles pendant le draft ; le
+        mode <strong>Expert</strong> les masque jusqu'à la fin et oblige à
+        juger les noms, les saisons et les palmarès. Les meilleurs XI rejoignent
+        le classement public, et un compte gratuit permet de conserver jusqu'à
+        trois joueurs d'une saison à l'autre. Le détail complet des
+        <a href="how-to-play.html">règles du jeu 30-0-0</a> — formations,
+        probabilités de réussite, conseils — est décrit page par page.
+      </p>
+
+      <h3>Un projet de fan, indépendant et gratuit</h3>
+      <p>
+        30-0-0 est un projet de fan non affilié à la FRMF, à la LNFP ni aux
+        clubs cités. Les noms de clubs et de joueurs sont utilisés à titre
+        informatif, et les données d'effectifs peuvent être corrigées sur
+        simple signalement. Pour comprendre d'où viennent les notes et comment
+        le site est financé, consulte la page
+        <a href="about.html">à propos de 30-0-0</a> ; pour nous écrire, la
+        page <a href="contact.html">contact</a>.
+      </p>
+
+      <p class="seo-block-faq">
+        <strong>Questions fréquentes :</strong> combien de saisons icônes sont
+        disponibles ? Que se passe-t-il si un joueur est drafté deux fois ?
+        Quelle est la probabilité réelle de finir à 30-0-0 ? Toutes les
+        réponses sont sur la page
+        <a href="how-to-play.html#faq">comment jouer</a>.
+      </p>
+
+    </section>
   </div>
 
   <!-- SCREEN: Formation selector -->
@@ -307,8 +451,8 @@
 
   <footer class="site-footer">
     <nav class="site-footer-inner" aria-label="Liens du site">
-      <a href="index.html">Accueil</a>
-      <a href="index.html#classement">Classement</a>
+      <a href="/">Accueil</a>
+      <a href="/#classement">Classement</a>
       <a href="how-to-play.html">Comment jouer</a>
       <a href="seasons.html">Les saisons icônes</a>
       <a href="about.html">À propos</a>
