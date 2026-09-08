@@ -181,6 +181,90 @@
   min-height: 1.4em;
 }
 
+/* Libellés posés sur la roue, au centre de chaque segment. Le wrapper
+   est ancré au centre de la roue (top:50% left:50%) puis transformé
+   inline par le JS : rotate(<deg>) translate(0, -R) place l'origine
+   du wrapper au centre du segment. L'inner contre-rote le texte pour
+   qu'il reste horizontal dans le référentiel de la roue — comme ça, au
+   spin, le texte tourne avec la roue mais reste lisible. */
+.wheel-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.wheel-label-inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  transform: translate(-50%, -50%);
+}
+@media (max-width: 560px) {
+  .wheel-label-inner { font-size: 0.66rem; }
+}
+
+/* Légende sous la roue : la liste explicite de ce que chaque segment
+   coloré peut rapporter. C'est aussi la seule manière de faire connaître
+   le « flair » de 1,5 % qui n'a pas de libellé sur la roue. */
+.wheel-legend {
+  margin: 22px auto 4px;
+  max-width: 360px;
+  text-align: start;
+}
+.wheel-legend-title {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+.wheel-legend-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 18px;
+}
+.wheel-legend-item {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;            /* autorise l'ellipsis sur le nom */
+  font-size: 0.84rem;
+  color: var(--text);
+  line-height: 1.3;
+}
+.wheel-legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-sizing: border-box;
+}
+.wheel-legend-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wheel-legend-pct {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.78rem;
+}
+@media (max-width: 480px) {
+  .wheel-legend-list { grid-template-columns: 1fr; }
+}
+
 .wheel-result {
   margin-top: 20px;
   padding: 18px 16px;

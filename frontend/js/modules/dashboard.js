@@ -64,6 +64,16 @@ const T = {
     prize_jackpot:    'Légende du jour garantie',
     prize_flair:      'Badge cosmétique',
 
+    // Libellés courts, affichés directement sur la roue (segments ≥ 6 %).
+    // Un segment à 1,5 % est trop étroit pour un libellé : il n'apparaît
+    // que dans la légende du dessous.
+    seg_reroll:       'Relance',
+    seg_peek:         'Coup d’œil',
+    seg_icon:         'Icône',
+    seg_carry:        '4ᵉ slot',
+    seg_jackpot:      'Jackpot',
+    legendTitle:      'Ce que vous pouvez gagner',
+
     desc_reroll:      'Une relance de plus, utilisable dans n’importe quel draft.',
     desc_peek:        'Voir à l’avance ce que la roue vous réserve.',
     desc_icon:        'Force une saison icône sur le poste de votre choix.',
@@ -127,6 +137,15 @@ const T = {
     prize_jackpot:    'Guaranteed legend of the day',
     prize_flair:      'Cosmetic badge',
 
+    // Short labels for in-wheel rendering. The 1.5 % segment is too narrow
+    // to host one — it only appears in the legend beneath the wheel.
+    seg_reroll:       'Reroll',
+    seg_peek:         'Peek',
+    seg_icon:         'Icon',
+    seg_carry:        '4th slot',
+    seg_jackpot:      'Jackpot',
+    legendTitle:      'What you can win',
+
     desc_reroll:      'One more reroll, usable in any draft.',
     desc_peek:        'See what the wheel has in store before you commit.',
     desc_icon:        'Forces an icon season on the slot of your choice.',
@@ -189,6 +208,15 @@ const T = {
     prize_carry:      'الخانة الرابعة لـ ٢٤ ساعة',
     prize_jackpot:    'أسطورة اليوم مضمونة',
     prize_flair:      'شارة تجميلية',
+
+    // تسميات قصيرة تُعرض مباشرة على العجلة (القطع ≥ ٦٪). القطعة البالغة
+    // ١٫٥٪ ضيّقة جداً، فتبقى في الأسطورة أسفل العجلة فقط.
+    seg_reroll:       'محاولة',
+    seg_peek:         'نظرة',
+    seg_icon:         'أسطوري',
+    seg_carry:        'خانة ٤',
+    seg_jackpot:      'Jackpot',
+    legendTitle:      'ما يمكنك ربحه',
 
     desc_reroll:      'محاولة إضافية، تستعملها في أي درافت.',
     desc_peek:        'اطّلع مسبقاً على ما تُخبئه لك العجلة.',
@@ -355,6 +383,16 @@ function todayISO() {
 // confiance à l'horloge du navigateur.
 function today() { return serverToday || todayISO(); }
 
+// Format d'un pourcentage dans la langue courante : 6,5 % (fr), 6.5 % (en),
+// ٦٫٥ ٪ (ar). La légende de la roue appelle ceci pour chaque segment.
+function fmtPct(n) {
+  if (LANG === 'ar') {
+    return Number(n).toLocaleString('ar-EG', { maximumFractionDigits: 1 }) + ' ٪';
+  }
+  if (LANG === 'fr') return String(n).replace('.', ',') + ' %';
+  return String(n) + ' %';
+}
+
 function canSpin() {
   return !walletMissing && wallet && wallet.last_spin_date !== today();
 }
@@ -385,6 +423,29 @@ function renderWheel() {
   wheel.style.background = wheelGradient();
   wheel.style.transform  = `rotate(${rotation}deg)`;
 
+  // Libellés directement sur la roue, au centre de chaque segment.
+  // Le segment de 1,5 % est trop étroit pour qu'un libellé tienne :
+  // on l'omet et il apparaîtra seulement dans la légende en dessous.
+  // R = distance radiale du libellé au centre de la roue (px). Doit rester
+  // bien à l'intérieur du cercle coloré (rayon = moitié du wheel-stage) :
+  // sinon le texte déborde sur les éléments voisins.
+  const isMobile = window.matchMedia('(max-width: 560px)').matches;
+  const R = isMobile ? 76 : 88;
+  for (const s of SEGMENTS) {
+    if (s.pct < 6) continue;            // « flair » 1,5 %
+    const deg = SEG_ANGLE[s.key];
+    const wrap = el('div', 'wheel-label');
+    // Position : centré sur (sin·−R, −cos·R) à partir du milieu de la roue,
+    // puis rotation locale pour rester horizontal dans le référentiel de
+    // la roue (la roue tourne au spin).
+    wrap.style.transform =
+      `translate(-50%, -50%) rotate(${deg}deg) translate(0, -${R}px)`;
+    const inner = el('div', 'wheel-label-inner', t('seg_' + s.key));
+    inner.style.transform = `rotate(${-deg}deg)`;
+    wrap.appendChild(inner);
+    wheel.appendChild(wrap);
+  }
+
   const center = el('div', 'wheel-center', '🎡');
   stage.appendChild(el('div', 'wheel-pointer'));
   stage.appendChild(wheel);
@@ -401,6 +462,24 @@ function renderWheel() {
   host.appendChild(actions);
 
   host.appendChild(el('p', 'wheel-hint', spun ? t('spunHint') : t('hintIdle')));
+
+  // Légende : indique en clair la signification de chaque segment coloré
+  // (y compris les 1,5 % qui n'ont pas de libellé sur la roue). Sinon un
+  // utilisateur qui découvre la page ne sait pas ce qu'il peut gagner.
+  const legend = el('div', 'wheel-legend');
+  legend.appendChild(el('p', 'wheel-legend-title', t('legendTitle')));
+  const list = el('ul', 'wheel-legend-list');
+  for (const s of SEGMENTS) {
+    const li = el('li', 'wheel-legend-item');
+    const dot = el('span', 'wheel-legend-dot');
+    dot.style.background = s.color;
+    li.appendChild(dot);
+    li.appendChild(el('span', 'wheel-legend-name', t('prize_' + s.key)));
+    li.appendChild(el('span', 'wheel-legend-pct', fmtPct(s.pct)));
+    list.appendChild(li);
+  }
+  legend.appendChild(list);
+  host.appendChild(legend);
 
   // Résultat (rempli après un tour)
   host.appendChild(el('div', 'wheel-result'));
