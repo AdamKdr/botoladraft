@@ -279,6 +279,67 @@ a { color: var(--gold); }
   line-height: 1.5;
 }
 
+/* ─── Bouton Ko-fi (soutien) ─────────────────────────────
+   Présent sur l'accueil (pied de page), /about et /contact.
+   Les sélecteurs sont volontairement plus spécifiques que
+   `.site-footer a` et `a { color: var(--gold) }`, qui
+   s'appliqueraient sinon selon l'ordre des règles.
+   -------------------------------------------------------- */
+.site-footer-kofi {
+  max-width: 860px;
+  margin: 0 auto 20px;
+  text-align: center;
+}
+
+.doc-kofi {
+  margin: 20px 0 0;
+  text-align: start;
+}
+
+a.kofi-btn,
+.site-footer a.kofi-btn,
+.doc-section a.kofi-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 11px 22px;
+  border: 1px solid rgba(255, 94, 91, 0.5);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FF5E5B 0%, #E0434A 100%);
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 4px 16px rgba(255, 94, 91, 0.22);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+a.kofi-btn:hover,
+a.kofi-btn:focus-visible,
+.site-footer a.kofi-btn:hover,
+.site-footer a.kofi-btn:focus-visible,
+.doc-section a.kofi-btn:hover,
+.doc-section a.kofi-btn:focus-visible {
+  color: #fff;
+  text-decoration: none;
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: 0 8px 22px rgba(255, 94, 91, 0.34);
+}
+
+a.kofi-btn:active { transform: translateY(0); }
+
+.kofi-ico {
+  font-size: 1.1em;
+  line-height: 1;
+  flex: none;
+}
+
 /* ─── Emplacements publicitaires ─────────────────────── */
 /* Politique AdSense : jamais dans une fenêtre contextuelle,
    jamais sous un titre trompeur, et à distance des éléments
