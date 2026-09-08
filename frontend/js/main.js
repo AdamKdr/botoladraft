@@ -53,6 +53,13 @@ function setLang(lang) {
     b.classList.toggle('active', b.dataset.lang === lang));
   document.querySelectorAll('#rules-modal .rules-lang').forEach(s =>
     s.classList.toggle('hidden', s.dataset.lang !== lang));
+  // Bloc éditorial de la page d'accueil (sous le jeu). On ne touche pas à
+  // documentElement.dir : l'interface du jeu reste en français, seul le bloc
+  // éditorial bascule, et le RTL est porté par le conteneur (dir="rtl").
+  document.querySelectorAll('#seo-lang-switch .lang-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.lang === lang));
+  document.querySelectorAll('.seo-lang').forEach(s =>
+    s.classList.toggle('hidden', s.dataset.lang !== lang));
   if (closeBtn) closeBtn.textContent = closeBtn.dataset['label' + lang[0].toUpperCase() + lang.slice(1)] || closeBtn.dataset.labelFr;
   try { localStorage.setItem(LANG_KEY, lang); } catch { /* mode privé */ }
 }
@@ -61,6 +68,14 @@ document.getElementById('rules-lang-switch').addEventListener('click', (e) => {
   const btn = e.target.closest('.lang-btn');
   if (btn) setLang(btn.dataset.lang);
 });
+
+const seoLangSwitch = document.getElementById('seo-lang-switch');
+if (seoLangSwitch) {
+  seoLangSwitch.addEventListener('click', (e) => {
+    const btn = e.target.closest('.lang-btn');
+    if (btn) setLang(btn.dataset.lang);
+  });
+}
 
 closeBtn.addEventListener('click', closeRules);
 document.getElementById('btn-rules-close-x').addEventListener('click', closeRules);

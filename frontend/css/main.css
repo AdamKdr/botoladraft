@@ -1310,13 +1310,18 @@ html, body {
   flex: 0 0 auto;
 }
 
-.rules-lang-switch {
+.rules-lang-switch,
+.seo-lang-switch {
   display: flex;
   gap: 4px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 99px;
   padding: 3px;
+}
+.seo-lang-switch {
+  width: fit-content;
+  margin: 0 0 18px;
 }
 .lang-btn {
   background: none;
