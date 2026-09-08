@@ -185,6 +185,10 @@ a { color: var(--gold); }
 
 .doc-table tr:hover td { background: var(--surface); }
 
+/* En RTL le tableau doit partir de la droite, comme le reste du bloc. */
+[dir="rtl"] .doc-table th,
+[dir="rtl"] .doc-table td { text-align: right; }
+
 .pill {
   display: inline-block;
   font-size: 0.68rem;
@@ -219,7 +223,13 @@ a { color: var(--gold); }
   color: var(--text-muted);
   font: inherit;
   font-size: 0.78rem;
-  padding: 5px 14px;
+  padding: 5px 16px;
+  /* Cible tactile : 31px de haut était trop petit sur mobile.
+     Aligné sur .lang-btn (page d'accueil, main.css). */
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
   cursor: pointer;
 }
