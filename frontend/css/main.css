@@ -1323,6 +1323,9 @@ html, body {
   width: fit-content;
   margin: 0 0 18px;
 }
+/* .seo-block force text-align:left ; en arabe le texte doit partir à droite.
+   Même convention que .dynasty-card[dir='rtl']. */
+.seo-lang[dir='rtl'] { text-align: right; }
 .lang-btn {
   background: none;
   border: none;
@@ -1331,7 +1334,12 @@ html, body {
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.06em;
-  padding: 5px 14px;
+  padding: 5px 16px;
+  /* Cible tactile : 26px de haut était trop petit sur mobile. */
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 99px;
   cursor: pointer;
   transition: background 0.18s, color 0.18s;
@@ -1343,8 +1351,8 @@ html, body {
   background: none;
   border: 1px solid var(--border);
   color: var(--text-muted);
-  width: 30px;
-  height: 30px;
+  width: 40px;   /* aligné sur .lang-btn, et cible tactile correcte */
+  height: 40px;
   border-radius: 50%;
   font-size: 0.85rem;
   line-height: 1;
