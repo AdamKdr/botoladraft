@@ -386,3 +386,80 @@ a { color: var(--gold); }
   .doc-table { font-size: 0.8rem; }
   .doc-table th, .doc-table td { padding: 8px 8px; }
 }
+
+/* ─── Page « Légendes » — grille de fiches ─────────────────── */
+.legend-grid {
+  list-style: none;
+  margin: 24px 0 32px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.legend-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 16px 18px;
+  position: relative;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.legend-card:hover { border-color: var(--border-secondary); transform: translateY(-1px); }
+
+.legend-rating {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: var(--gold);
+  color: var(--bg);
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.legend-card h3 {
+  font-size: 1rem;
+  margin: 0 0 4px;
+  color: var(--text);
+}
+
+.legend-card h3 a {
+  color: var(--text);
+  text-decoration: none;
+}
+.legend-card h3 a:hover { color: var(--gold); }
+
+.legend-pos {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.legend-season {
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+}
+.legend-season a { color: var(--gold-light); text-decoration: none; }
+.legend-season a:hover { text-decoration: underline; }
+
+.legend-note {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .legend-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .legend-card { padding: 14px 12px 16px; }
+  .legend-card h3 { font-size: 0.92rem; }
+}
+@media (max-width: 380px) {
+  .legend-grid { grid-template-columns: 1fr; }
+}
