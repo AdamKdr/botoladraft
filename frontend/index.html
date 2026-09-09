@@ -594,16 +594,18 @@
     </p>
   </footer>
 
-  <!-- Bouton Ko-fi flottant : fixe au bord gauche, centré verticalement.
-       Visible sur tous les écrans de l'accueil (landing, draft, etc.).
+  <!-- Bouton Ko-fi inline, placé juste sous le lien « Classement » sur
+       l'écran d'accueil (visible à toutes les tailles, y compris mobile).
        Trois libellés (.seo-lang) basculés par main.js#setLang. -->
-  <a class="kofi-fab" id="kofi-fab" href="https://ko-fi.com/kliposs"
-     target="_blank" rel="noopener noreferrer">
-    <span class="kofi-ico" aria-hidden="true">☕</span><span
-      class="seo-lang" data-lang="fr" lang="fr">Soutenir le projet</span><span
-      class="hidden seo-lang" data-lang="en" lang="en">Support the project</span><span
-      class="hidden seo-lang" data-lang="ar" lang="ar" dir="rtl">ادعم المشروع</span>
-  </a>
+  <div class="landing-kofi">
+    <a class="kofi-btn" href="https://ko-fi.com/kliposs"
+       target="_blank" rel="noopener noreferrer">
+      <span class="kofi-ico" aria-hidden="true">☕</span><span
+        class="seo-lang" data-lang="fr" lang="fr">Soutenir le projet</span><span
+        class="hidden seo-lang" data-lang="en" lang="en">Support the project</span><span
+        class="hidden seo-lang" data-lang="ar" lang="ar" dir="rtl">ادعم المشروع</span>
+    </a>
+  </div>
 
   <script type="module" src="js/main.js"></script>
   <script src="js/consent.js"></script>
