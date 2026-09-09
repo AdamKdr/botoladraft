@@ -317,7 +317,9 @@ export async function isUsernameAvailable(username) {
 // 005 n'est peut-être pas encore appliquée : PGRST205 = table
 // absente, PGRST202/42883 = fonction absente. L'appelant teste
 // WALLET_MISSING pour masquer proprement la section.
-export const WALLET_MISSING = /PGRST205|PGRST202|42883|42P01/;
+// On tolère aussi 42703 (colonne inexistante) : la table `player_wallet`
+// peut exister sans toutes les colonnes attendues (migration partielle).
+export const WALLET_MISSING = /PGRST205|PGRST202|42703|42883|42P01/;
 
 const WALLET_SELECT =
   'user_id,reroll_bank,icon_pull_tokens,peek_tokens,carry_bonus_until,' +
