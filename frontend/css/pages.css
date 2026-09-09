@@ -279,17 +279,55 @@ a { color: var(--gold); }
   line-height: 1.5;
 }
 
+/* ─── Lien Ko-fi discret — pied de page, TOUTES les pages ─
+   Volontairement sobre : icône + libellé, dans la typo du
+   footer. Le bouton « riche » (paragraphe + pastille) reste
+   réservé à /about, où le visiteur est déjà en train de lire
+   le projet. Sélecteurs à (0,2,1) pour passer au-dessus de
+   `.site-footer a` (0,1,1).
+   -------------------------------------------------------- */
+.site-footer-kofi {
+  max-width: 860px;
+  margin: 14px auto 0;
+  text-align: center;
+}
+
+.site-footer a.kofi-footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 2px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.site-footer a.kofi-footer-link:hover,
+.site-footer a.kofi-footer-link:focus-visible {
+  color: #FF5E5B;
+  border-bottom-color: rgba(255, 94, 91, 0.5);
+  text-decoration: none;
+}
+
+.site-footer a.kofi-footer-link .kofi-ico {
+  font-size: 1em;
+  line-height: 1;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-footer a.kofi-footer-link { transition: none; }
+}
+
 /* ─── Bouton Ko-fi (soutien) ─────────────────────────────
-   Présent sur l'accueil (pied de page), /about et /contact.
+   Version « riche » : /about uniquement (paragraphe + pastille).
    Les sélecteurs sont volontairement plus spécifiques que
    `.site-footer a` et `a { color: var(--gold) }`, qui
    s'appliqueraient sinon selon l'ordre des règles.
    -------------------------------------------------------- */
-.site-footer-kofi {
-  max-width: 860px;
-  margin: 0 auto 20px;
-  text-align: center;
-}
 
 .doc-kofi {
   margin: 20px 0 0;
