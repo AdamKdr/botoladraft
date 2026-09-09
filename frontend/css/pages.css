@@ -340,6 +340,83 @@ a.kofi-btn:active { transform: translateY(0); }
   flex: none;
 }
 
+/* ─── Bouton Ko-fi flottant (homepage) ──────────────────
+   Fixé au bord gauche, centré verticalement. Visible sur
+   tous les écrans de l'accueil (landing + draft). Sous les
+   modales (z-index 200+) et l'avatar (150), au-dessus du
+   contenu du jeu (0). Ne s'affiche pas sur mobile : la
+   barre latérale est trop étroite, on s'appuie alors sur
+   les boutons en-section de /about et /contact, plus le
+   footer du jeu.
+   -------------------------------------------------------- */
+.kofi-fab {
+  position: fixed;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 94, 91, 0.5);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FF5E5B 0%, #E0434A 100%);
+  color: #fff !important;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none !important;
+  box-shadow: 0 4px 16px rgba(255, 94, 91, 0.22);
+  transition: filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kofi-fab:hover,
+.kofi-fab:focus-visible {
+  color: #fff !important;
+  text-decoration: none !important;
+  filter: brightness(1.08);
+  box-shadow: 0 8px 22px rgba(255, 94, 91, 0.34);
+}
+
+.kofi-fab:active { filter: brightness(0.95); }
+
+.kofi-fab .kofi-ico { font-size: 1.1em; line-height: 1; flex: none; }
+
+@media (max-width: 640px) {
+  .kofi-fab { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kofi-fab { transition: none; }
+}
+
+/* Bouton Ko-fi « flottant » : ancré dans la marge gauche de l'écran,
+   visible seulement quand la gouttière existe (≥ 980 px de large :
+   .screen=640 px d'accueil ⇒ 170 px de marge ; .screen=960 px de draft
+   ⇒ seulement 10 px, mais la gouttière existe). z-index 90 : en dessous
+   du compte (150), des modales (200+) et de la célébration (100), mais
+   au-dessus du contenu. Caché en mobile (footer prend le relais). */
+a.kofi-floating {
+  position: fixed;
+  left: 20px;
+  top: 50%;
+  z-index: 90;
+  transform: translateY(-50%);
+  width: auto;
+  padding: 10px 18px;
+  font-size: 0.84rem;
+  white-space: nowrap;
+  box-shadow: 0 6px 22px rgba(255, 94, 91, 0.32);
+  text-align: center;
+}
+@media (max-width: 979px) {
+  a.kofi-floating { display: none; }
+}
+
 /* ─── Emplacements publicitaires ─────────────────────── */
 /* Politique AdSense : jamais dans une fenêtre contextuelle,
    jamais sous un titre trompeur, et à distance des éléments
