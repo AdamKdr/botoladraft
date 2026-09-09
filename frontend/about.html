@@ -43,6 +43,17 @@
 
   <link rel="stylesheet" href="css/pages.css" />
 
+  <!-- Filet de sécurité « au pire cas » : les emplacements publicitaires
+       restent masqués même si pages.css ne se charge pas, afin qu’un
+       libellé « Publicité » vide ne puisse jamais s’afficher. Les règles
+       de révélation de pages.css (.ad-slot:has(ins[data-ad-status="filled"])
+       et .ad-slot.ad-filled) ont une spécificité plus élevée et restent
+       donc prioritaires quand une annonce est réellement servie.
+       Voir js/consent.js. -->
+  <style data-ad-critical-guard>
+    .ad-slot { display: none; }
+  </style>
+
   <!-- Google AdSense — REMPLACER ca-pub-XXXXXXXXXXXXXXXX par votre identifiant
        éditeur (16 chiffres). Find & replace sur tout le dossier frontend/. -->
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX"
