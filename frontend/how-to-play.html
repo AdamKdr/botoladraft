@@ -37,8 +37,18 @@
       {
         "@type": "BreadcrumbList",
         "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://www.30-0-0.site/" },
-          { "@type": "ListItem", "position": 2, "name": "Comment jouer", "item": "https://www.30-0-0.site/how-to-play" }
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Accueil",
+            "item": "https://www.30-0-0.site/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Comment jouer",
+            "item": "https://www.30-0-0.site/how-to-play"
+          }
         ]
       },
       {
@@ -46,23 +56,67 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Le jeu 30-0-0 est-il lié à un site de paris ?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Non. Il n'y a aucun argent, aucun prix, aucun pari : c'est un jeu de draft et de simulation football." }
+            "name": "Le jeu est-il lié à un site de paris ?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Non, à aucun niveau. 30-0-0 ne comporte ni argent, ni prix, ni pari, ni mise d'aucune sorte : c'est un jeu de draft et de simulation football, gratuit, sans autre enjeu que le score affiché à la fin de vos trente matchs. Aucun gain réel n'est distribué et aucun compte de paiement n'est demandé, ce qui rend le jeu accessible sans condition d'âge liée aux jeux d'argent."
+            }
           },
           {
             "@type": "Question",
-            "name": "Faut-il créer un compte pour jouer à 30-0-0 ?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Non, le jeu se joue sans aucune inscription. Le compte est facultatif : il ne sert qu'à afficher votre pseudo dans les classements (e-mail et pseudo, rien d'autre). Vos préférences de jeu restent dans votre navigateur." }
+            "name": "Faut-il créer un compte ?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Non — le jeu se joue entièrement sans inscription, et vos préférences (langue, mode de jeu, formation) restent stockées dans votre navigateur. Le compte est facultatif : il sert uniquement à afficher un pseudo dans les classements et, si vous le souhaitez, à retrouver vos saisons terminées depuis votre tableau de bord. Rien de plus que votre e-mail et votre pseudo n'est conservé."
+            }
           },
           {
             "@type": "Question",
-            "name": "Peut-on rejouer une partie de 30-0-0 ?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Oui, autant de fois que vous voulez : chaque partie repart de zéro, avec de nouveaux tirages de saisons." }
+            "name": "Puis-je rejouer ?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Oui, autant de fois que vous voulez, sans limite ni temps d'attente : chaque partie repart de zéro avec de nouveaux tirages de saisons. La roue quotidienne et les récompenses de série, elles, restent limitées à un usage par jour civil — c'est la seule ressource du jeu qui se régénère avec le temps, et elle est décidée côté serveur."
+            }
           },
           {
             "@type": "Question",
-            "name": "Les notes des joueurs sont-elles officielles ?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Non, elles sont subjectives et servent à équilibrer le jeu. Elles ne constituent pas une évaluation officielle des joueurs du Botola." }
+            "name": "Les notes sont-elles officielles ?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Non. Les notes de 30-0-0 sont une appréciation éditoriale, destinée à équilibrer le jeu et à rendre les drafts intéressants ; elles ne constituent ni un classement officiel ni une évaluation validée par les clubs, la FRMF ou la LNFP. Les palmarès et les faits historiques qui accompagnent les saisons et les joueurs, en revanche, sont documentés — voir la page À propos pour la méthode."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Combien de saisons icônes existe-t-il ?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Treize. Le fichier du jeu contient vingt-neuf saisons au total : seize saisons actuelles (2025/26), où les notes vont de 70 à 85, et treize saisons icônes, notées de 85 à 95. Ces treize saisons se répartissent sur cinq clubs — cinq pour le Wydad Casablanca, cinq pour le Raja Club Athletic, une pour l'AS FAR, une pour le MAS de Fès et une pour la RS Berkane — et s'étalent de 1978/79 à 2024/25. La roue les tire avec une pondération 1,2 fois supérieure à celle des saisons actuelles : comptez en moyenne deux ou trois icônes par draft, avec parfois la chance d'en enchaîner cinq ou six. Vous trouverez la liste complète et le récit de chacune sur la page Les saisons icônes."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Que se passe-t-il si un joueur est drafté deux fois ?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Il ne peut pas l'être, et c'est l'une des règles les plus strictes du jeu. Dès que vous sélectionnez un joueur, 30-0-0 l'inscrit dans deux listes : son identifiant unique d'une part, son nom normalisé (en minuscules, espaces superflus retirés) d'autre part. Ces deux listes sont ensuite consultées à chaque tirage, quelle que soit la saison. Concrètement, si vous prenez Noureddine Naybet dans le Wydad 1991/92, il disparaît également du Wydad 1992/93, où il est pourtant noté 94. Un même footballeur ne peut donc apparaître qu'une seule fois dans votre XI, même sous deux maillots différents et à deux époques distinctes : le choix de la saison compte autant que le choix du joueur."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Quelle est la probabilité réelle de réussir un 30-0-0 ?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Elle dépend entièrement de la force de votre XI. Le moteur joue trente matchs indépendants contre un adversaire tiré entre 61 et 75 de force, avec un malus de 0 à 4 après la 24e journée, et convertit l'écart de force en probabilité de victoire. En rejouant ce calcul plusieurs centaines de milliers de fois par palier, on obtient : environ 3 % à 78, 10 % à 80, 20 % à 82, 29 % à 84 et 36 % à 86 — le plafond qu'un draft réaliste peut atteindre. Rapporté à la distribution réelle des drafts, dont la médiane tourne autour de 80, une partie sur huit environ se termine en 30-0-0 : sur dix tentatives vous avez environ 72 % de chances d'en voir au moins un, et plus de 97 % sur trente. Ce n'est donc pas un exploit mythique mais une variance de fin de saison — d'ailleurs, ce sont les défaites qui vous coûtent le défi, pas les matchs nuls, qui restent rares dans le moteur."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Comment les relances influencent-elles mes chances ?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Les trois relances ne modifient pas la probabilité d'un match donné : elles modifient la qualité du XI que vous parvenez à assembler, et donc votre TSS. Une relance annule un tirage et en propose un nouveau ; si la saison tirée n'a plus aucun joueur disponible, le tirage est rejoué sans même entamer votre quota. Le bon réflexe est de les garder pour la fin, quand vous savez quels postes restent à pourvoir — une icône tombée au huitième poste vaut bien plus que trois icônes gaspillées sur des postes déjà pourvus. Gardez aussi en tête qu'un même club ne peut pas fournir plus de deux saisons dans un même XI : la relance sert aussi à ne pas gaspiller ce quota."
+            }
           }
         ]
       }
@@ -235,7 +289,10 @@
         </table>
         <p>Autrement dit : avec un draft correct, comptez à peu près
         <strong>une réussite sur cinq tentatives</strong>. Un 30-0-0 n'est donc pas un
-        exploit mythique, mais un objectif qui se travaille.</p>
+        exploit mythique, mais un objectif qui se travaille. Ces chiffres restent
+        conditionnels : ils supposent un XI déjà constitué. Si l'on moyenne sur
+        l'ensemble des drafts réellement obtenus — dont la médiane tourne autour de
+        80 — on redescend à <strong>une réussite sur huit tentatives</strong>.</p>
       </section>
 
       <section class="doc-section">
@@ -268,17 +325,89 @@
 
       <section class="doc-section">
         <h2 id="faq">Questions fréquentes</h2>
-        <p><strong>Le jeu est-il lié à un site de paris ?</strong> Non. Il n'y a aucun
-        argent, aucun prix, aucun pari : c'est un jeu de draft et de simulation.</p>
-        <p><strong>Faut-il créer un compte ?</strong> Non — le jeu se joue sans
-        aucune inscription. Le compte est facultatif : il ne sert qu'à afficher votre
-        pseudo dans les <a href="/#classement">classements</a> (e-mail +
-        pseudo, rien d'autre). Vos préférences de jeu restent dans votre navigateur.</p>
-        <p><strong>Puis-je rejouer ?</strong> Oui, autant de fois que vous voulez :
-        chaque partie repart de zéro, avec de nouveaux tirages.</p>
-        <p><strong>Les notes sont-elles officielles ?</strong> Non, elles sont
-        subjectives et servent à équilibrer le jeu — voir la page
-        <a href="/about">À propos</a>.</p>
+
+        <h3>Le jeu est-il lié à un site de paris ?</h3>
+        <p>Non, à aucun niveau. 30-0-0 ne comporte ni argent, ni prix, ni pari, ni
+        mise d'aucune sorte : c'est un jeu de draft et de simulation football,
+        gratuit, sans autre enjeu que le score affiché à la fin de vos trente
+        matchs. Aucun gain réel n'est distribué et aucun compte de paiement n'est
+        demandé, ce qui rend le jeu accessible sans condition d'âge liée aux jeux
+        d'argent.</p>
+
+        <h3>Faut-il créer un compte ?</h3>
+        <p>Non — le jeu se joue entièrement sans inscription, et vos préférences
+        (langue, mode de jeu, formation) restent stockées dans votre navigateur.
+        Le compte est facultatif : il sert uniquement à afficher un pseudo dans les
+        <a href="/#classement">classements</a> et, si vous le souhaitez, à
+        retrouver vos saisons terminées depuis votre
+        <a href="/dashboard">tableau de bord</a>. Rien de plus que votre e-mail et
+        votre pseudo n'est conservé.</p>
+
+        <h3>Puis-je rejouer ?</h3>
+        <p>Oui, autant de fois que vous voulez, sans limite ni temps d'attente :
+        chaque partie repart de zéro avec de nouveaux tirages de saisons. La roue
+        quotidienne et les récompenses de série, elles, restent limitées à un
+        usage par jour civil — c'est la seule ressource du jeu qui se régénère avec
+        le temps, et elle est décidée côté serveur.</p>
+
+        <h3>Les notes sont-elles officielles ?</h3>
+        <p>Non. Les notes de 30-0-0 sont une appréciation éditoriale, destinée à
+        équilibrer le jeu et à rendre les drafts intéressants ; elles ne
+        constituent ni un classement officiel ni une évaluation validée par les
+        clubs, la FRMF ou la LNFP. Les palmarès et les faits historiques qui
+        accompagnent les saisons et les joueurs, en revanche, sont documentés —
+        voir la page <a href="/about">À propos</a> pour la méthode.</p>
+
+        <h3 id="faq-icon-seasons">Combien de saisons icônes existe-t-il ?</h3>
+        <p>Treize. Le fichier du jeu contient vingt-neuf saisons au total : seize
+        saisons actuelles (2025/26), où les notes vont de 70 à 85, et treize
+        saisons icônes, notées de 85 à 95. Ces treize saisons se répartissent sur
+        cinq clubs — cinq pour le Wydad Casablanca, cinq pour le Raja Club
+        Athletic, une pour l'AS FAR, une pour le MAS de Fès et une pour la
+        RS Berkane — et s'étalent de 1978/79 à 2024/25. La roue les tire avec une
+        pondération 1,2 fois supérieure à celle des saisons actuelles : comptez en
+        moyenne deux ou trois icônes par draft, avec parfois la chance d'en
+        enchaîner cinq ou six. Vous trouverez la liste complète et le récit de
+        chacune sur la page <a href="/seasons">Les saisons icônes</a>.</p>
+
+        <h3 id="faq-draft-twice">Que se passe-t-il si un joueur est drafté deux fois ?</h3>
+        <p>Il ne peut pas l'être, et c'est l'une des règles les plus strictes du
+        jeu. Dès que vous sélectionnez un joueur, 30-0-0 l'inscrit dans deux
+        listes : son identifiant unique d'une part, son nom normalisé (en
+        minuscules, espaces superflus retirés) d'autre part. Ces deux listes sont
+        ensuite consultées à chaque tirage, quelle que soit la saison. Concrètement,
+        si vous prenez Noureddine Naybet dans le Wydad 1991/92, il disparaît
+        également du Wydad 1992/93, où il est pourtant noté 94. Un même
+        footballeur ne peut donc apparaître qu'une seule fois dans votre XI, même
+        sous deux maillots différents et à deux époques distinctes : le choix de la
+        saison compte autant que le choix du joueur.</p>
+
+        <h3 id="faq-oddts">Quelle est la probabilité réelle de réussir un 30-0-0 ?</h3>
+        <p>Elle dépend entièrement de la force de votre XI. Le moteur joue trente
+        matchs indépendants contre un adversaire tiré entre 61 et 75 de force, avec
+        un malus de 0 à 4 après la 24e journée, et convertit l'écart de force en
+        probabilité de victoire. En rejouant ce calcul plusieurs centaines de
+        milliers de fois par palier, on obtient : environ 3 % à 78, 10 % à 80,
+        20 % à 82, 29 % à 84 et 36 % à 86 — le plafond qu'un draft réaliste peut
+        atteindre. Rapporté à la distribution réelle des drafts, dont la médiane
+        tourne autour de 80, <strong>une partie sur huit environ</strong> se
+        termine en 30-0-0 : sur dix tentatives vous avez environ 72 % de chances
+        d'en voir au moins un, et plus de 97 % sur trente. Ce n'est donc pas un
+        exploit mythique mais une variance de fin de saison — d'ailleurs, ce sont
+        les défaites qui vous coûtent le défi, pas les matchs nuls, qui restent
+        rares dans le moteur.</p>
+
+        <h3 id="faq-rerolls">Comment les relances influencent-elles mes chances ?</h3>
+        <p>Les trois relances ne modifient pas la probabilité d'un match donné :
+        elles modifient la qualité du XI que vous parvenez à assembler, et donc
+        votre TSS. Une relance annule un tirage et en propose un nouveau ; si la
+        saison tirée n'a plus aucun joueur disponible, le tirage est rejoué sans
+        même entamer votre quota. Le bon réflexe est de les garder pour la fin,
+        quand vous savez quels postes restent à pourvoir — une icône tombée au
+        huitième poste vaut bien plus que trois icônes gaspillées sur des postes
+        déjà pourvus. Gardez aussi en tête qu'un même club ne peut pas fournir plus
+        de deux saisons dans un même XI : la relance sert aussi à ne pas gaspiller
+        ce quota.</p>
       </section>
 
       <div class="ad-slot">
@@ -404,7 +533,10 @@
         </table>
         <p>In other words: with a decent draft, expect roughly
         <strong>one success in five attempts</strong>. A 30-0-0 is not a mythical feat —
-        it is a target you can work towards.</p>
+        it is a target you can work towards. Those figures are conditional, though:
+        they assume an XI you have already assembled. Average across the drafts people
+        actually get — whose median sits around 80 — and it drops back to
+        <strong>one success in eight attempts</strong>.</p>
       </section>
 
       <section class="doc-section">
@@ -436,17 +568,81 @@
       </section>
 
       <section class="doc-section">
-        <h2>Frequently asked questions</h2>
-        <p><strong>Is the game connected to betting?</strong> No. There is no money, no
-        prize and no wagering — it is a draft and simulation game.</p>
-        <p><strong>Do I need an account?</strong> No — the game is played without any
-        sign-up. An account is optional: it only exists to show your username on the
-        <a href="/#classement">leaderboards</a> (email + username, nothing
-        else). Your game preferences stay in your browser.</p>
-        <p><strong>Can I replay?</strong> Yes, as often as you like: every run starts
-        fresh with new draws.</p>
-        <p><strong>Are the ratings official?</strong> No, they are subjective and exist
-        to balance the game — see the <a href="/about">About page</a>.</p>
+        <h2 id="faq-en">Frequently asked questions</h2>
+
+        <h3>Is the game connected to betting?</h3>
+        <p>No, at no level. 30-0-0 involves no money, no prize, no wager and no
+        stake of any kind: it is a football draft and simulation game, free to play,
+        with nothing at stake beyond the score shown at the end of your thirty
+        matches. No real-world reward is distributed and no payment details are ever
+        requested.</p>
+
+        <h3>Do I need an account?</h3>
+        <p>No — the game plays entirely without sign-up, and your preferences
+        (language, game mode, formation) stay in your browser. An account is
+        optional: it only exists to show a username on the
+        <a href="/#classement">leaderboards</a> and, if you want it, to let you
+        revisit finished seasons from your <a href="/dashboard">dashboard</a>.
+        Nothing beyond your email and username is stored.</p>
+
+        <h3>Can I replay?</h3>
+        <p>Yes, as often as you like, with no limit and no waiting time: every run
+        starts fresh with new season draws. The daily wheel and the streak rewards
+        are the only resources that regenerate with time — one use per civil day,
+        decided server-side so the result cannot be tampered with.</p>
+
+        <h3>Are the ratings official?</h3>
+        <p>No. Ratings in 30-0-0 are an editorial judgement, built to balance the
+        game and make drafts interesting; they are neither an official ranking nor
+        an assessment endorsed by the clubs, the FRMF or the LNFP. The honours and
+        historical facts attached to seasons and players are documented, however —
+        see the <a href="/about">About page</a> for the method.</p>
+
+        <h3>How many icon seasons are there?</h3>
+        <p>Thirteen. The game file holds twenty-nine seasons in total: sixteen
+        current seasons (2025/26), rated 70 to 85, and thirteen icon seasons rated
+        85 to 95. Those thirteen are spread across five clubs — five for Wydad
+        Casablanca, five for Raja Club Athletic, one each for AS FAR, MAS Fès and
+        RS Berkane — and run from 1978/79 to 2024/25. The wheel draws them with a
+        weight 1.2× that of current seasons, so expect on average two or three
+        icons per draft, occasionally the luck to string five or six together. The
+        full list, with the story of each, is on the
+        <a href="/seasons">Icon Seasons page</a>.</p>
+
+        <h3>What happens if a player is drafted twice?</h3>
+        <p>He cannot be — it is one of the strictest rules in the game. The moment
+        you pick a player, 30-0-0 records him in two lists: his unique identifier,
+        and his normalised name (lower-cased, extraneous spaces stripped). Both
+        lists are checked on every subsequent draw, in every season. In practice:
+        take Noureddine Naybet in Wydad 1991/92 and he also vanishes from Wydad
+        1992/93, where he is rated 94. The same footballer can therefore only ever
+        appear once in your XI, even in two different shirts in two different eras —
+        which makes the choice of season as important as the choice of player.</p>
+
+        <h3>What is the real probability of pulling off 30-0-0?</h3>
+        <p>It depends entirely on the strength of your XI. The engine plays thirty
+        independent matches against an opponent drawn between 61 and 75, with a
+        penalty of 0 to 4 added after matchday 24, and converts the strength gap
+        into a win probability. Replaying that calculation several hundred thousand
+        times per band gives roughly 3% at 78, 10% at 80, 20% at 82, 29% at 84 and
+        36% at 86 — the ceiling a realistic draft can reach. Fold in the actual
+        distribution of drafts, whose median sits around 80, and
+        <strong>about one run in eight</strong> ends 30-0-0: across ten attempts
+        you have roughly a 72% chance of seeing at least one, and better than 97%
+        across thirty. Not a mythical feat, then, but a matter of end-of-season
+        variance — and it is defeats that cost you the challenge, not draws, which
+        the engine keeps rare.</p>
+
+        <h3>How do rerolls affect my chances?</h3>
+        <p>The three rerolls do not change the probability of any given match: they
+        change the quality of the XI you manage to assemble, and therefore your TSS.
+        A reroll cancels one draw and offers another; if the season drawn has no
+        players left to offer, the draw is replayed without even using your quota.
+        The right habit is to hold them for the end, once you know which positions
+        are still open — an icon landing on the eighth slot is worth far more than
+        three icons wasted on positions you had already filled. Bear in mind too
+        that one club cannot supply more than two seasons in the same XI: a reroll
+        also stops you from squandering that allowance.</p>
       </section>
 
       <div class="ad-slot">
@@ -564,7 +760,10 @@
           </tbody>
         </table>
         <p>أي أنك مع انتقاء سليم، تنجح تقريباً <strong>مرة من كل خمس محاولات</strong>.
-        فالـ٣٠-٠-٠ ليس إنجازاً أسطورياً، بل هدف يمكن العمل على بلوغه.</p>
+        فالـ٣٠-٠-٠ ليس إنجازاً أسطورياً، بل هدف يمكن العمل على بلوغه. غير أن هذه
+        الأرقام مشروطة: فهي تفترض تشكيلة مكتملة سلفاً. أما إذا حسبنا المتوسط على كل
+        التشكيلات التي تُنتج فعلياً — والتي يدور وسيطها حول 80 — فننزل إلى
+        <strong>نجاح واحد من كل ثماني محاولات</strong>.</p>
       </section>
 
       <section class="doc-section">
@@ -594,17 +793,76 @@
       </section>
 
       <section class="doc-section">
-        <h2>أسئلة شائعة</h2>
-        <p><strong>هل اللعبة مرتبطة بالمراهنات؟</strong> لا. لا توجد أموال ولا جوائز ولا
-        رهانات: إنها لعبة انتقاء ومحاكاة.</p>
-        <p><strong>هل أحتاج إلى حساب؟</strong> لا — يمكن لعب اللعبة دون أي تسجيل.
-        الحساب اختياري، والغرض منه إظهار اسمك في
-        <a href="/#classement">التصنيفات</a> فقط (البريد الإلكتروني + اسم
-        اللاعب، لا شيء غير ذلك). وتبقى تفضيلات لعبك في متصفحك.</p>
-        <p><strong>هل يمكنني اللعب مجدداً؟</strong> نعم، بلا حدود: كل لعبة تبدأ من الصفر
-        بقرعات جديدة.</p>
-        <p><strong>هل التقييمات رسمية؟</strong> لا، إنها شخصية وتهدف إلى موازنة اللعبة —
-        راجع <a href="/about">صفحة حول</a>.</p>
+        <h2 id="faq-ar">أسئلة شائعة</h2>
+
+        <h3>هل اللعبة مرتبطة بالمراهنات؟</h3>
+        <p>لا، لا على أي مستوى. لا توجد في 30-0-0 أموال ولا جوائز ولا رهانات ولا
+        أي مبلغ من أي نوع: إنها لعبة انتقاء ومحاكاة لكرة القدم، مجانية، لا رهان
+        فيها يتجاوز النتيجة التي تظهر في نهاية مبارياتك الثلاثين. ولا تُوزَّع أي
+        مكافأة حقيقية، ولا يُطلب أي حساب للأداء.</p>
+
+        <h3>هل أحتاج إلى حساب؟</h3>
+        <p>لا — يمكن لعب اللعبة بالكامل دون أي تسجيل، وتبقى تفضيلاتك (اللغة، ونمط
+        اللعب، والتشكيلة) مخزَّنة في متصفحك. والحساب اختياري: الغرض منه إظهار اسمك
+        في <a href="/#classement">التصنيفات</a>، وإن أردت، استرجاع مواسمك المنتهية
+        من <a href="/dashboard">لوحة التحكم</a>. ولا يُحتفظ بأي شيء غير بريدك
+        الإلكتروني واسمك.</p>
+
+        <h3>هل يمكنني اللعب مجدداً؟</h3>
+        <p>نعم، بلا حدود وبدون وقت انتظار: كل لعبة تبدأ من الصفر بقرعات جديدة
+        للمواسم. أما العجلة اليومية ومكافآت التتابع فهي الموارد الوحيدة التي
+        تتجدد مع الزمن — باستعمال واحد في كل يوم مدني، ويُقرَّر ذلك من جهة الخادم
+        حتى لا يمكن التلاعب بالنتيجة.</p>
+
+        <h3>هل التقييمات رسمية؟</h3>
+        <p>لا. تقييمات 30-0-0 تقدير تحريري، الغرض منه موازنة اللعبة وجعل الانتقاء
+        مثيراً للاهتمام؛ وليست ترتيباً رسمياً ولا تقييماً معتمداً من الأندية أو
+        الجامعة الملكية المغربية لكرة القدم أو العصبة الوطنية. أما الألقاب
+        والوقائع التاريخية المصاحبة للمواسم واللاعبين فهي موثّقة — راجع
+        <a href="/about">صفحة حول</a> للتعرف على المنهجية.</p>
+
+        <h3>كم عدد المواسم الأسطورية الموجودة؟</h3>
+        <p>ثلاثة عشر. يحتوي ملف اللعبة على تسعة وعشرين موسماً في المجموع: ستة عشر
+        موسماً حالياً (2025/26)، بتقييمات من 70 إلى 85، وثلاثة عشر موسماً أسطورياً
+        بتقييم من 85 إلى 95. وتتوزع هذه المواسم الثلاثة عشر على خمسة أندية — خمسة
+        للوداد الرياضي، وخمسة للرجاء الرياضي، وموسم واحد لكل من الجيش الملكي
+        والمغرب الفاسي ونهضة بركان — وتمتد من 1978/79 إلى 2024/25. وتسحب العجلة
+        هذه المواسم بوزن يفوق وزن المواسم الحالية بـ 1,2 مرة: فاحسب في المتوسط
+        موسمين أو ثلاثة أسطوريين في كل لعبة، وقد يحالفك الحظ أحياناً فتتوالى خمسة
+        أو ستة. وستجد اللائحة الكاملة وسرد كل موسم في
+        <a href="/seasons">صفحة المواسم الأسطورية</a>.</p>
+
+        <h3>ماذا يحدث إذا اختير لاعب مرتين؟</h3>
+        <p>لا يمكن ذلك، وهي من أكثر قواعد اللعبة صرامة. فبمجرد اختيارك للاعب،
+        تُسجّله 30-0-0 في لائحتين: مُعرّفه الفريد من جهة، واسمه المُطبَّع (بحروف
+        صغيرة وبعد حذف الفراغات الزائدة) من جهة أخرى. وتُستشار هاتان اللائحتان في
+        كل قرعة لاحقة، وفي كل موسم. عملياً: إن اخترت نور الدين نيبت في الوداد
+        1991/92، فإنه يغيب كذلك عن الوداد 1992/93، حيث يبلغ تقييمه 94. ولا يمكن
+        بالتالي للاعب نفسه أن يظهر سوى مرة واحدة في تشكيلتك، حتى بقميصين مختلفين
+        وفي حقبتين مختلفتين: فاختيار الموسم يزن بقدر اختيار اللاعب.</p>
+
+        <h3>ما هي الاحتمالية الحقيقية لتحقيق 30-0-0؟</h3>
+        <p>تتوقف كلياً على قوة تشكيلتك. يلعب المحرّك ثلاثين مباراة مستقلة أمام خصم
+        تُسحب قوته بين 61 و75، مع زيادة من 0 إلى 4 بعد الجولة الرابعة والعشرين،
+        ويحوّل فارق القوة إلى احتمال للفوز. وبإعادة هذا الحساب مئات الآلاف من
+        المرات لكل مستوى، نحصل على: نحو 3 % عند 78، و10 % عند 80، و20 % عند 82،
+        و29 % عند 84، و36 % عند 86 — وهو السقف الذي يمكن لتشكيلة واقعية أن تبلغه.
+        وإذا ضممنا إلى ذلك التوزيع الحقيقي للتشكيلات، الذي يدور وسيطه حول 80،
+        فإن <strong>لعبة من نحو ثماني ألعاب</strong> تنتهي بـ 30-0-0: فعبر عشر
+        محاولات تكون لديك فرصة بنحو 72 % لرؤية واحدة على الأقل، وأكثر من 97 % عبر
+        ثلاثين محاولة. فالأمر إذن ليس إنجازاً أسطورياً، بل تباينٌ في نهاية الموسم —
+        ثم إن الهزائم هي ما يُكلّفك التحدي، لا التعادلات، التي يبقيها المحرّك
+        نادرة.</p>
+
+        <h3>كيف تؤثر عمليات إعادة السحب على حظوظي؟</h3>
+        <p>لا تغيّر عمليات إعادة السحب الثلاث احتمال أي مباراة بعينها: بل تغيّر
+        جودة التشكيلة التي تنجح في تجميعها، وبالتالي قوة فريقك. وتُلغي إعادة السحب
+        قرعةً لتقترح أخرى؛ وإذا لم يبقَ في الموسم المسحوب أي لاعب متاح، تُعاد
+        القرعة دون أن تُنقص حتى من حصتك. والعادة الصحيحة هي الاحتفاظ بها إلى
+        النهاية، حين تعلم أي المراكز بقيت شاغرة — فموسم أسطوري يسقط في المركز
+        الثامن يساوي أكثر بكثير من ثلاثة مواسم أسطورية تُهدر في مراكز سبق أن
+        غُطّيت. وتذكّر أيضاً أن النادي الواحد لا يمكنه أن يمدّ تشكيلة واحدة بأكثر
+        من موسمين: فإعادة السحب تمنعك كذلك من تبديد هذا السقف.</p>
       </section>
 
       <div class="ad-slot">

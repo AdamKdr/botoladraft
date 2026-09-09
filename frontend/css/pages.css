@@ -134,6 +134,18 @@ a { color: var(--gold); }
   color: var(--gold);
 }
 
+/* Sous-titres : récits de saisons sur /seasons, questions de la FAQ sur
+   /how-to-play. Plus discrets que les h2 (dorés), mais bien détachés du
+   corps de texte. */
+.doc-section h3 {
+  font-size: 0.98rem;
+  font-weight: 600;
+  margin: 20px 0 6px;
+  color: var(--text);
+}
+
+.doc-section h3:first-of-type { margin-top: 12px; }
+
 .doc-section p { margin-bottom: 12px; }
 
 .doc-section ul {
