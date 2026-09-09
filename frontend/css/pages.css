@@ -431,11 +431,31 @@ a.kofi-floating {
 /* ─── Emplacements publicitaires ─────────────────────── */
 /* Politique AdSense : jamais dans une fenêtre contextuelle,
    jamais sous un titre trompeur, et à distance des éléments
-   de jeu interactifs. Étiquette « Publicité » uniquement. */
+   de jeu interactifs. Étiquette « Publicité » uniquement.
+
+   MASQUÉ PAR DÉFAUT (fail-closed). Un emplacement vide
+   étiqueté « Publicité » se lit comme un bug — et c'en est
+   un : le masquage ne doit pas dépendre du JavaScript. Si
+   consent.js ne s'exécute pas (bloqueur de pub, erreur réseau,
+   script cassé), l'ancienne règle laissait une boîte grise de
+   90 px avec son étiquette au milieu de la page.
+   AdSense pose data-ad-status="filled" sur le <ins> une fois
+   l'annonce rendue : c'est ce qui déclenche l'affichage. */
 .ad-slot {
+  display: none;
   margin: 32px 0 8px;
   padding: 0;
   min-height: 0;
+}
+
+.ad-slot:has(ins[data-ad-status="filled"]) {
+  display: block;
+}
+
+/* Filet de sécurité : consent.js ajoute .ad-filled via un
+   MutationObserver, pour les navigateurs sans :has(). */
+.ad-slot.ad-filled {
+  display: block;
 }
 
 .ad-label {

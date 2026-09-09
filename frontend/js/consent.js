@@ -94,6 +94,27 @@
     }
   }
 
+  // Le CSS masque .ad-slot par défaut et ne le révèle que via
+  // :has(ins[data-ad-status="filled"]). Ce observateur est le filet
+  // de sécurité pour les navigateurs sans :has() : dès qu'AdSense
+  // marque un emplacement comme rempli, on pose .ad-filled.
+  function watchAdFill() {
+    if (typeof MutationObserver === 'undefined') return;
+    var units = document.querySelectorAll('.ad-slot ins.adsbygoogle');
+    if (!units.length) return;
+    var obs = new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        var ins = muts[i].target;
+        if (ins.getAttribute('data-ad-status') !== 'filled') continue;
+        var slot = ins.closest ? ins.closest('.ad-slot') : null;
+        if (slot) slot.classList.add('ad-filled');
+      }
+    });
+    for (var j = 0; j < units.length; j++) {
+      obs.observe(units[j], { attributes: true, attributeFilter: ['data-ad-status'] });
+    }
+  }
+
   var adsPushed     = false;
   var loadAttempts  = 0;
 
@@ -212,6 +233,10 @@
   // ─── Init ────────────────────────────────────────────────────
   function init() {
     var choice = readChoice();
+
+    // Posé avant toute demande d'annonce : l'attribut data-ad-status
+    // peut être écrit par AdSense à tout moment après le push.
+    watchAdFill();
 
     if (choice && choice.ads === true) {
       requestAds();
