@@ -75,16 +75,29 @@ async function serveIndex(request, env, season, id) {
 function injectTags(html, s, id, request) {
   const origin = new URL(request.url).origin;
   const pageUrl = `${origin}/s/${id}`;
+  const homeUrl = `${origin}/`;
   const image = `${origin}/og-season.png`;
+
+  // Le club/ère (Raja 99/00, Wydad 97/98…) n'est PAS stocké sur
+  // game_sessions, donc on ne peut pas l'afficher ici sans migration.
+  // À la place, on sature l'aperçu avec ce qu'on a : score, position,
+  // formation, TSS, XI, meilleur buteur.
+  const pos = s.position;
+  const posStr = pos === 1 ? '1er' : pos === 2 ? '2e' : pos === 3 ? '3e' : '';
 
   const title = s.perfect
     ? '🏆 30-0-0 — Saison parfaite !'
-    : `${s.wins}V-${s.draws}N-${s.losses}D · ${s.points} pts — 30-0-0`;
+    : `${s.wins}V-${s.draws}N-${s.losses}D · ${s.points} pts${posStr ? ` · ${posStr}` : ''} — 30-0-0`;
 
-  const description = [
-    `Force d'équipe ${s.tss}`,
-    s.players.length ? `XI : ${s.players.slice(0, 4).join(', ')}` : '',
-  ].filter(Boolean).join(' · ') +
+  const parts = [
+    `TSS ${s.tss.toFixed(1)}`,
+    posStr,
+    s.formation ? `XI en ${s.formation}` : 'XI',
+    s.players.length ? s.players.slice(0, 4).join(', ') : '',
+    s.topScorer ? `Meilleur buteur : ${s.topScorer}` : '',
+  ].filter(Boolean);
+
+  const description = parts.join(' · ') +
     ' — Et toi, tu survivrais à une saison de Botola ?';
 
   const tags = [
@@ -101,7 +114,12 @@ function injectTags(html, s, id, request) {
     `<meta name="twitter:title" content="${esc(title)}" />`,
     `<meta name="twitter:description" content="${esc(description)}" />`,
     `<meta name="twitter:image" content="${esc(image)}" />`,
-    `<link rel="canonical" href="${esc(pageUrl)}" />`,
+    // Partagé = saison terminée d'un joueur : c'est du contenu fin,
+    // mais c'est aussi la même app rendue N fois (duplicate sans valeur
+    // propre). noindex évite l'indexation, follow garde les liens
+    // sortants, canonical ramène tout à la home.
+    `<meta name="robots" content="noindex, follow" />`,
+    `<link rel="canonical" href="${esc(homeUrl)}" />`,
   ].join('\n  ');
 
   // On retire D'ABORD toutes les balises sociales existantes, puis on
@@ -153,19 +171,35 @@ async function loadSeason(id, env) {
     }
   }
 
+  // Formation (ex. « 4-3-3 ») : utile pour la carte, et tolérant si la
+  // table n'est pas lisible anon (on retombe alors sur un XI sans schéma).
+  let formationName = '';
+  if (row.formation_id) {
+    const fr = await fetch(
+      `${SUPABASE_URL}/rest/v1/formations?select=name&id=eq.${encodeURIComponent(row.formation_id)}&limit=1`,
+      { headers },
+    );
+    if (fr.ok) {
+      const frows = await fr.json();
+      formationName = (frows && frows[0] && frows[0].name) || '';
+    }
+  }
+
   const sim = row.simulation_result || {};
   const wins = row.final_wins || 0;
   const draws = row.final_draws || 0;
+  const position = row.final_position || 16;
 
   return {
     perfect: !!row.achieved_30_0_0,
     wins,
     draws,
     losses: row.final_losses || 0,
-    position: row.final_position || 16,
+    position,
     points: wins * 3 + draws,
     tss: Number(sim.tss) || 0,
     topScorer: sim.topScorer || '',
+    formation: formationName,
     players,
   };
 }
