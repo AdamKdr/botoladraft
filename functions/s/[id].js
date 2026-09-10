@@ -58,7 +58,12 @@ async function serveIndex(request, env, season, id) {
   if (!res.ok) return res;
 
   const html = await res.text();
-  const body = season ? injectTags(html, season, id, request) : html;
+  // Saison introuvable (lien mort, session supprimée) : on garde la carte
+  // générique du site — c'est toujours un aperçu présentable — mais
+  // /s/<uuid> ne doit JAMAIS être indexé, résolu ou non.
+  const body = season
+    ? injectTags(html, season, id, request)
+    : injectFallbackTags(html, request);
 
   return new Response(body, {
     status: 200,
@@ -129,6 +134,22 @@ function injectTags(html, s, id, request) {
     .replace(/<meta\s+(?:property|name)="(?:og:[^"]*|twitter:[^"]*|robots)"[^>]*>/gi, '')
     .replace(/<link\s+rel="canonical"[^>]*>/gi, '')
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(title)}</title>`)
+    .replace('</head>', `  ${tags}\n  </head>`);
+}
+
+// Aucune saison trouvée : on laisse les balises og:* / twitter:* du site
+// (l'aperçu reste présentable) et on se contente de neutraliser
+// l'indexation, en remplaçant le robots d'origine et le canonical.
+function injectFallbackTags(html, request) {
+  const origin = new URL(request.url).origin;
+  const tags = [
+    `<meta name="robots" content="noindex, follow" />`,
+    `<link rel="canonical" href="${esc(`${origin}/`)}" />`,
+  ].join('\n  ');
+
+  return html
+    .replace(/<meta\s+(?:property|name)="robots"[^>]*>/gi, '')
+    .replace(/<link\s+rel="canonical"[^>]*>/gi, '')
     .replace('</head>', `  ${tags}\n  </head>`);
 }
 
