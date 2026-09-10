@@ -129,20 +129,24 @@ const LB_SELECT = 'user_id,final_wins,final_draws,final_losses,final_position,ac
 // le repli de saveSession).
 const LB_SELECT_LEGACY = LB_SELECT.replace(',carry_count', '');
 
-function lbUrl(order, extra = '', select = LB_SELECT) {
-  return `game_sessions?select=${select}&user_id=not.is.null${extra}&order=${order}&limit=100`;
+// `since` (ISO UTC) restreint le classement à la semaine en cours :
+// c'est le seul moyen d'avoir un classement où un nouveau joueur peut
+// réellement gagner. Encodé : une date ISO contient des « : ».
+function lbUrl(order, extra = '', select = LB_SELECT, since = null) {
+  const win = since ? `&created_at=gte.${encodeURIComponent(since)}` : '';
+  return `game_sessions?select=${select}&user_id=not.is.null${extra}${win}&order=${order}&limit=100`;
 }
 
 // PGRST204 / 42703 = colonne absente → second essai sans carry_count.
 // ⚠️ `return await` est indispensable : sans await, la promesse est
 // renvoyée AVANT d'être rejetée, le catch ne voit rien et le repli ne
 // se déclenche jamais (bug réel, trouvé par le test e2e).
-async function fetchLb(order, extra = '') {
+async function fetchLb(order, extra = '', since = null) {
   try {
-    return await supabaseFetch(lbUrl(order, extra));
+    return await supabaseFetch(lbUrl(order, extra, LB_SELECT, since));
   } catch (e) {
     if (/PGRST204|42703/.test(e.message)) {
-      return await supabaseFetch(lbUrl(order, extra, LB_SELECT_LEGACY));
+      return await supabaseFetch(lbUrl(order, extra, LB_SELECT_LEGACY, since));
     }
     throw e;
   }
@@ -180,22 +184,22 @@ async function attachUsernames(rows) {
 }
 
 // Onglet « Saisons parfaites » : les 30-0-0, les plus dominatrices d'abord.
-export async function fetchPerfectSeasons() {
+export async function fetchPerfectSeasons(since = null) {
   return attachUsernames(
-    await fetchLb('tss.desc.nullslast', '&achieved_30_0_0=eq.true')
+    await fetchLb('tss.desc.nullslast', '&achieved_30_0_0=eq.true', since)
   );
 }
 
 // Onglet « Meilleures saisons » : au classement par points.
-export async function fetchBestSeasons() {
+export async function fetchBestSeasons(since = null) {
   return attachUsernames(
-    await fetchLb('points.desc.nullslast,tss.desc.nullslast')
+    await fetchLb('points.desc.nullslast,tss.desc.nullslast', '', since)
   );
 }
 
 // Onglet « XI les plus forts » : par TSS.
-export async function fetchTopTSS() {
-  return attachUsernames(await fetchLb('tss.desc.nullslast'));
+export async function fetchTopTSS(since = null) {
+  return attachUsernames(await fetchLb('tss.desc.nullslast', '', since));
 }
 
 // ─── Admin (tableau de bord) ───────────────────────────────

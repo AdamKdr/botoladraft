@@ -19,6 +19,9 @@ const STR = {
     tab_perfect: 'Saisons parfaites',
     tab_best: 'Meilleures saisons',
     tab_tss: 'XI les plus forts',
+    period_all: 'Depuis le début',
+    period_week: 'Cette semaine',
+    empty_week: 'Personne n’a joué cette semaine — ouvre le bal !',
     col_player: 'Joueur',
     col_result: 'Saison',
     col_tss: 'TSS',
@@ -39,6 +42,9 @@ const STR = {
     tab_perfect: 'Perfect seasons',
     tab_best: 'Best seasons',
     tab_tss: 'Strongest XIs',
+    period_all: 'All time',
+    period_week: 'This week',
+    empty_week: 'No one has played this week — be the first!',
     col_player: 'Player',
     col_result: 'Season',
     col_tss: 'TSS',
@@ -59,6 +65,9 @@ const STR = {
     tab_perfect: 'المواسم الكاملة',
     tab_best: 'أفضل المواسم',
     tab_tss: 'أقوى التشكيلات',
+    period_all: 'منذ البداية',
+    period_week: 'هذا الأسبوع',
+    empty_week: 'لم يلعب أحد هذا الأسبوع — كن الأول!',
     col_player: 'اللاعب',
     col_result: 'الموسم',
     col_tss: 'القوة',
@@ -99,7 +108,27 @@ function fmtDate(iso) {
 
 // ─── État ─────────────────────────────────────────────────
 let activeTab = 'perfect';
+// 'all' = depuis le début, 'week' = semaine en cours. Le classement
+// hebdomadaire existe pour qu'un nouveau joueur puisse réellement
+// gagner : sur un classement cumulé, il arrive 7ᵉ et repart.
+let activePeriod = 'all';
 let lastRows  = null;
+
+// Lundi 00:00, heure du Maroc (UTC+1 toute l'année depuis 2018).
+// On décale l'horodatage d'une heure pour lire les composants de date
+// « locaux » en UTC, puis on retranslate en epoch réel.
+function weekStartISO() {
+  const now = new Date();
+  const shifted = new Date(now.getTime() + 3600e3);
+  const dow = (shifted.getUTCDay() + 6) % 7; // 0 = lundi
+  shifted.setUTCHours(0, 0, 0, 0);
+  shifted.setUTCDate(shifted.getUTCDate() - dow);
+  return new Date(shifted.getTime() - 3600e3).toISOString();
+}
+
+function currentSince() {
+  return activePeriod === 'week' ? weekStartISO() : null;
+}
 
 const FETCHERS = {
   perfect: fetchPerfectSeasons,
@@ -143,8 +172,10 @@ function renderRows(rows) {
   }
 
   if (!rows.length) {
-    const empty = el('p', 'lb-empty', activeTab === 'perfect' ? t('empty_perfect') : t('empty'));
-    box.appendChild(empty);
+    let msg = t('empty');
+    if (activePeriod === 'week') msg = t('empty_week');
+    else if (activeTab === 'perfect') msg = t('empty_perfect');
+    box.appendChild(el('p', 'lb-empty', msg));
     return;
   }
 
@@ -205,12 +236,14 @@ function renderLoading() {
 }
 
 // ─── Chargement ───────────────────────────────────────────
-async function loadTab(tab) {
+async function loadTab(tab, period = activePeriod) {
   activeTab = tab;
+  activePeriod = period;
   renderTabs();
+  renderPeriod();
   renderLoading();
   try {
-    const rows = await FETCHERS[tab]();
+    const rows = await FETCHERS[tab](currentSince());
     lastRows = rows;
     renderRows(rows);
   } catch (e) {
@@ -224,6 +257,14 @@ function renderTabs() {
   document.querySelectorAll('#lb-tabs .lb-tab').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === activeTab);
     b.setAttribute('aria-pressed', String(b.dataset.tab === activeTab));
+  });
+}
+
+function renderPeriod() {
+  document.querySelectorAll('#lb-period .lb-period-btn').forEach(b => {
+    const on = b.dataset.period === activePeriod;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
   });
 }
 
@@ -248,6 +289,8 @@ function applyLabels() {
   setTitle('lb-tab-perfect', 'tab_perfect');
   setTitle('lb-tab-best', 'tab_best');
   setTitle('lb-tab-tss', 'tab_tss');
+  setTitle('lb-period-all', 'period_all');
+  setTitle('lb-period-week', 'period_week');
   setTitle('btn-lb-back', 'back');
 }
 
@@ -260,6 +303,16 @@ export function initLeaderboard() {
       if (b && b.dataset.tab !== activeTab) loadTab(b.dataset.tab);
     });
   }
+  // Période : « Depuis le début » / « Cette semaine ». Change la
+  // fenêtre temporelle sans toucher à l'onglet actif.
+  const period = document.getElementById('lb-period');
+  if (period) {
+    period.addEventListener('click', (e) => {
+      const b = e.target.closest('.lb-period-btn');
+      if (b && b.dataset.period !== activePeriod) loadTab(activeTab, b.dataset.period);
+    });
+  }
+
   const back = document.getElementById('btn-lb-back');
   if (back) back.addEventListener('click', () => showScreen('screen-landing'));
 
