@@ -39,6 +39,12 @@ export async function onRequestGet(context) {
   }
 }
 
+// Certains robots d'aperçu (Slack, LinkedIn) sondent d'abord en HEAD.
+// Sans ce handler, la Function répondrait 405/404 et le robot abandonnerait.
+export function onRequestHead(context) {
+  return onRequestGet(context);
+}
+
 // ─── Page ─────────────────────────────────────────────────
 async function serveIndex(request, env, season, id) {
   const url = new URL('/index.html', request.url);
