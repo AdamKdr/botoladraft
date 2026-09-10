@@ -147,7 +147,7 @@ function injectTags(html, s, id, request) {
   ].join('\n  ');
 
   return html
-    .replace(/<meta\s+(?:property|name)="(?:og:[^"]*|twitter:[^"]*)"[^>]*>/gi, '')
+    .replace(/<meta\s+(?:property|name)="(?:og:[^"]*|twitter:[^"]*|robots)"[^>]*>/gi, '')
     .replace(/<link\s+rel="canonical"[^>]*>/gi, '')
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(title)}</title>`)
     .replace('</head>', `  ${tags}\n  </head>`);
