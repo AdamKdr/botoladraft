@@ -3,8 +3,13 @@
 // Route : www.30-0-0.site/s/<uuid>
 //
 // Variante *autonome* (pas une Pages Function) de functions/s/[id].js.
-// Utile si le projet Pages refuse de compiler /functions (Workers
-// apparemment pas activés sur le compte Cloudflare).
+// Utile parce que ce projet Pages ne compile apparemment pas /functions
+// (vérifié : /ping en Functions → 404, et GET /functions/ping.js → 200
+// avec le source, donc publié comme asset statique).
+//
+// Deux montages possibles, le code gère les deux :
+//   1. Worker autonome + route www.30-0-0.site/s/* (voir wrangler.toml) ;
+//   2. deux lignes dans un Worker EXISTANT (voir README).
 //
 // On récupère la saison depuis Supabase (clé anon, publique) et on sert
 // l'app (index.html) avec les balises Open Graph propres à la saison
@@ -22,33 +27,63 @@ const ANON_FALLBACK =
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Point d'entrée réutilisable.
+//
+// Renvoie :
+//   - une Response si l'URL est une saison partagée (/s/<uuid>) ;
+//   - null sinon, pour que l'appelant continue son propre routage.
+//
+// C'est ce qui permet d'intégrer la carte dans un Worker EXISTANT en
+// deux lignes (voir README) au lieu de déployer un Worker de plus :
+//
+//   const card = await handleShareCard(request, env);
+//   if (card) return card;
+export async function handleShareCard(request, env) {
+  const url = new URL(request.url);
+  const m = url.pathname.match(/^\/s\/([0-9a-f-]{36})\/?$/i);
+  if (!m) return null;
+  const id = m[1].toLowerCase();
+  if (!UUID_RE.test(id)) return null;
+
+  let season = null;
+  try {
+    season = await loadSeason(id, env);
+  } catch (e) {
+    console.error('share-card worker failed:', e && e.message);
+    // On continue : l'URL reste fonctionnelle, sans riche aperçu.
+  }
+  return serveIndex(request, season, id, env);
+}
+
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    const m = url.pathname.match(/^\/s\/([0-9a-f-]{36})\/?$/i);
-    if (!m) return new Response('Not found', { status: 404 });
-    const id = m[1].toLowerCase();
-    if (!UUID_RE.test(id)) return new Response('Not found', { status: 404 });
-
-    let season = null;
-    try {
-      season = await loadSeason(id, env);
-    } catch (e) {
-      console.error('share-card worker failed:', e && e.message);
-    }
-    return serveIndex(request, season, id);
+    const card = await handleShareCard(request, env);
+    if (card) return card;
+    // Déploiement autonome : ce Worker ne possède que /s/*, donc tout le
+    // reste est un 404 chez lui. En Worker embarqué, on n'atteint jamais
+    // cette ligne puisque l'appelant ne nous appelle que pour /s/* (ou
+    // récupère null et continue).
+    return new Response('Not found', { status: 404 });
   },
 };
 
 // ─── Page ─────────────────────────────────────────────────
-async function serveIndex(request, season, id) {
+async function serveIndex(request, season, id, env) {
   let res;
   try {
-    // On récupère l'app depuis l'origine Pages : c'est elle qui sert
-    // les <base href="/"> et le bundle JS intacts. La route Worker
-    // reçoit seulement /s/*, le reste va toujours à Pages.
+    // On récupère l'app telle quelle : c'est elle qui sert les
+    // <base href="/"> et le bundle JS intacts. On n'injecte que le head.
+    //
+    // Deux façons d'atteindre l'origine selon le montage :
+    //   - env.ASSETS  → Worker *devant* un projet Pages (binding) ;
+    //   - fetch()     → Worker autonome avec une route /s/*, l'origine
+    //                   Pages répond en amont (les sous-requêtes d'un
+    //                   Worker ne re-déclenchent pas sa propre route).
     const originUrl = new URL('/index.html', request.url);
-    res = await fetch(new Request(originUrl, { headers: request.headers }));
+    const originReq = new Request(originUrl, { headers: request.headers });
+    res = env && env.ASSETS
+      ? await env.ASSETS.fetch(originReq)
+      : await fetch(originReq);
   } catch (e) {
     return new Response('Origin unreachable', { status: 502 });
   }
