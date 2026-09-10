@@ -1,0 +1,21 @@
+name = "30-0-0-share-card"
+main = "index.js"
+compatibility_date = "2024-09-01"
+
+# Route au niveau zone : intercepte /s/* sur le domaine custom et
+# court-circuite la Functions/Pages-router. Tout le reste continue d'être
+# servi par le projet Pages 30-0-0.
+routes = [
+  { pattern = "www.30-0-0.site/s/*", zone_name = "30-0-0.site" },
+]
+
+# L'observability par défaut de Workers suffit ; à activer dans le
+# dashboard si on veut les logs en direct (gratuit).
+# [observability]
+# enabled = true
+
+# Pour surcharger la clé anon (par ex. si la rotation l'a changée),
+# passer en secret plutôt qu'en var :
+#   npx wrangler secret put SUPABASE_ANON_KEY
+# [vars] est laissé vide exprès : la clé embarquée index.js fait foi
+# tant qu'elle n'est pas remplacée.
