@@ -11,6 +11,7 @@
   align-items: center;
   gap: 6px;
   max-width: 60vw;
+  min-height: 44px;          /* cible tactile confortable, desktop inclus */
   padding: 8px 14px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -26,6 +27,20 @@
 }
 .account-chip:hover { border-color: var(--gold); background: var(--surface-2); }
 .account-chip.logged { border-color: rgba(212, 160, 23, 0.45); color: var(--gold-light); }
+
+/* Déconnecté, la pastille n'est pas un ornement mais une invitation à
+   créer un compte : liseré et fond dorés, libellé toujours lisible.
+   (Le libellé était masqué sur mobile par `font-size: 0` — voir plus bas.) */
+.account-chip:not(.logged) {
+  border-color: rgba(212, 160, 23, 0.6);
+  background: rgba(212, 160, 23, 0.14);
+  color: var(--gold-light);
+  font-weight: 700;
+}
+.account-chip:not(.logged):hover {
+  background: rgba(212, 160, 23, 0.24);
+  border-color: var(--gold);
+}
 
 /* Lien d'administration, à gauche de la pastille.
    Injecté pour tout le monde mais masqué sauf si le jeton porte le
@@ -54,9 +69,20 @@
 }
 
 @media (max-width: 640px) {
-  /* Économie de place : pastille icône seule quand déconnecté */
-  .account-chip:not(.logged) { font-size: 0; gap: 0; padding: 8px 11px; }
-  .admin-link { right: 62px; padding: 8px 10px; font-size: 0; }
+  /* Le libellé RESTE visible. Une pastille « 👤 » seule ne se lit pas
+     comme un bouton de connexion, et sur téléphone c'est le seul point
+     d'entrée vers le compte. Cible tactile >= 44px. */
+  .account-chip {
+    padding: 10px 15px;
+    font-size: 0.86rem;
+    min-height: 44px;
+    max-width: 70vw;
+  }
+  .account-chip:not(.logged) { gap: 6px; font-weight: 700; }
+
+  /* Décalé en haut à GAUCHE : la pastille fait maintenant toute la
+     largeur nécessaire et le lien admin passait dessous. */
+  .admin-link { left: 12px; right: auto; padding: 8px 10px; font-size: 0; }
   .admin-link::before { content: '⚙'; font-size: 0.95rem; }
 }
 

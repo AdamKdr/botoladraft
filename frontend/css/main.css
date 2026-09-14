@@ -1197,6 +1197,27 @@ html, body {
 }
 .link-btn:hover { color: var(--gold); }
 
+/* Variante « action » : le CTA compte doit se lire comme un bouton, pas
+   comme une note de bas de page. Cible tactile >= 44px (Apple HIG). */
+.link-btn-cta {
+  color: var(--gold-light);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid rgba(212, 160, 23, 0.5);
+  border-radius: 999px;
+  background: rgba(212, 160, 23, 0.1);
+  padding: 11px 20px;
+  min-height: 44px;
+  margin-top: 10px;
+  transition: background 0.2s, border-color 0.2s;
+}
+.link-btn-cta:hover {
+  color: var(--gold-light);
+  background: rgba(212, 160, 23, 0.2);
+  border-color: var(--gold);
+}
+
 /* ─── Expert badge (draft header) ──────────────────── */
 .expert-badge {
   display: inline-block;

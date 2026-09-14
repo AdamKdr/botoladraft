@@ -3,7 +3,7 @@ import { initWheelScreen, normName } from './modules/wheel.js';
 import { initXIScreen }        from './modules/squad.js';
 import { runSimulation, computeTSS } from './modules/simulation.js';
 import { showResults, showScreen }   from './modules/ui.js';
-import { initAuthUI }                  from './modules/auth-ui.js';
+import { initAuthUI, openAuth }        from './modules/auth-ui.js';
 import { initLeaderboard, openLeaderboard } from './modules/leaderboard.js';
 import { initDynastyBanner }           from './modules/dynasty.js';
 import { bootSharedSeason, getSharedIdFromUrl, openSeasonById } from './modules/share.js';
@@ -221,6 +221,40 @@ function seedCarriedPlayers() {
 document.getElementById('btn-start').addEventListener('click', () => {
   state.carried = [];
   beginDraftFlow();
+});
+
+// ─── CTA « Tourne la roue » (sous Classement) ─────────────
+// Ouvre l'inscription, puis enchaîne sur le draft dès qu'une session
+// existe. La confirmation e-mail est désactivée sur le projet
+// (`mailer_autoconfirm: true` dans /auth/v1/settings, vérifié le
+// 14/09) : signup() renvoie donc un jeton tout de suite et
+// l'enchaînement a bien lieu. Si elle était réactivée, signup() ne
+// renverrait aucun jeton, la modale afficherait « vérifie ta boîte
+// mail » et le draft ne démarrerait pas — comportement voulu, on ne
+// lance pas un draft pour un joueur non connecté.
+let pendingSpin = false;
+
+document.getElementById('btn-signup-spin').addEventListener('click', () => {
+  if (isLogged()) { state.carried = []; beginDraftFlow(); return; }
+  pendingSpin = true;
+  openAuth('signup');
+});
+
+document.addEventListener('30-0-0:logged-in', () => {
+  if (!pendingSpin) return;
+  pendingSpin = false;
+  state.carried = [];
+  beginDraftFlow();
+});
+
+// Abandon : la modale se ferme sans session -> on annule l'enchaînement,
+// sinon un login ultérieur via la pastille lancerait un draft non demandé.
+// Le garde `isLogged()` est une ceinture en plus des bretelles : sur un
+// succès, auth-ui.js émet « logged-in » AVANT closeAuth(), donc
+// l'enchaînement est déjà consommé quand cet événement arrive. Sans ce
+// garde, un ordre inversé côté auth-ui suffirait à casser le CTA.
+document.addEventListener('30-0-0:auth-closed', () => {
+  if (!isLogged()) pendingSpin = false;
 });
 
 document.getElementById('btn-restart').addEventListener('click', () => {

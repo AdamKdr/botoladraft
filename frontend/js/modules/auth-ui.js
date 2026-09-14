@@ -265,6 +265,11 @@ function buildLoginView() {
     submit.disabled = true;
     try {
       const user = await auth.login(email.input.value.trim(), pass.input.value);
+      // Ordre volontaire : « logged-in » AVANT closeAuth(). Sur un
+      // succès, closeAuth() émet « auth-closed », dont le rôle est
+      // d'annuler un enchaînement abandonné — émis en premier il
+      // annulerait celui qu'on est justement en train de réussir.
+      document.dispatchEvent(new CustomEvent('30-0-0:logged-in'));
       closeAuth();
       showToast(t('toast_welcome').replace('{name}', user.user_metadata?.username || user.email));
     } catch (err) {
@@ -316,6 +321,10 @@ function buildSignupView() {
         setMsg(t('info_check_email'), 'info');
         form.reset();
       } else {
+        // Session obtenue directement (confirmation e-mail désactivée) :
+        // on enchaîne sur la roue. Même ordre que pour la connexion —
+        // « logged-in » avant closeAuth().
+        document.dispatchEvent(new CustomEvent('30-0-0:logged-in'));
         closeAuth();
         showToast(t('toast_welcome').replace('{name}', username));
       }
@@ -554,6 +563,10 @@ export function openAuth(view = 'login') {
 
 export function closeAuth() {
   if (modal) modal.classList.remove('show');
+  // Fermeture sans session : main.js annule l'enchaînement « Tourne la
+  // roue », sinon un login ultérieur (via la pastille) lancerait un
+  // draft que le joueur n'a pas demandé.
+  document.dispatchEvent(new CustomEvent('30-0-0:auth-closed'));
 }
 
 function renderChip() {
