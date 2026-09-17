@@ -15,6 +15,11 @@
 # comme le recommande la doc.
 # ---------------------------------------------------------------------------
 
+# /index (sans .html) est aussi servi par Cloudflare avec un 307 automatique :
+# c'est cette URL que Search Console remontait comme « Page avec redirection »
+# (relevé du 14/09, confirmé par Adam le 17/09). La règle explicite ci-dessous
+# la passe en 301 comme les autres.
+/index               /            301
 /index.html          /            301
 /how-to-play.html    /how-to-play 301
 /seasons.html        /seasons     301
