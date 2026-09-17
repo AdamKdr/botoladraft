@@ -24,13 +24,15 @@ import {
 // traduit que le texte produit par JS.)
 let LANG = 'fr';
 
+// Défaut : français, pas la langue du navigateur — cohérent avec le reste du
+// site (voir main.js#detectLang). Le choix mémorisé reste prioritaire.
 function detectLang() {
   try {
     const l = localStorage.getItem('30-0-0.lang');
     if (l === 'en') return 'en';
     if (l === 'fr' || l === 'ar') return 'fr';
   } catch { /* mode privé */ }
-  return (navigator.language || 'fr').slice(0, 2).toLowerCase() === 'en' ? 'en' : 'fr';
+  return 'fr';
 }
 
 const t = (fr, en) => (LANG === 'en' ? en : fr);

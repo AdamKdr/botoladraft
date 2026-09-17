@@ -43,13 +43,22 @@ function closeRules() {
   try { localStorage.setItem(ONBOARD_KEY, '1'); } catch { /* mode privé */ }
 }
 
-// Langue : mémorisée, sinon détection navigateur (ar → ar, fr → fr, reste → en)
+// Langue : mémorisée, sinon FRANÇAIS par défaut.
+//
+// On ne détecte PLUS la langue du navigateur (avant le 17/09/2026 :
+// ar → ar, fr → fr, reste → en). Une même URL ne doit pas servir trois
+// contenus différents selon la locale du client : la langue rendue ne
+// correspondrait alors ni au canonical, ni au sitemap, ni au hreflang
+// (auto-référent). Googlebot se déclare en-US, donc l'accueil lui était
+// servi en anglais.
+// Coût réel quasi nul ici : l'interface du jeu reste en français de toute
+// façon, seul le bloc éditorial bascule. Le sélecteur manuel reste, et le
+// choix de l'utilisateur est mémorisé.
 function detectLang() {
   let stored = null;
   try { stored = localStorage.getItem(LANG_KEY); } catch { /* mode privé */ }
   if (stored && SUPPORTED_LANGS.includes(stored)) return stored;
-  const nav = (navigator.language || 'fr').slice(0, 2).toLowerCase();
-  return SUPPORTED_LANGS.includes(nav) ? nav : 'fr';
+  return 'fr';
 }
 
 function setLang(lang) {

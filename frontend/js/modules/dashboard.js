@@ -34,13 +34,15 @@ const DATE_LOCALE = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' };
 
 let LANG = 'fr';
 
+// Défaut : français, pas la langue du navigateur — pour rester cohérent avec
+// l'accueil et les pages statiques (voir main.js#detectLang). Le choix
+// mémorisé de l'utilisateur reste prioritaire.
 function detectLang() {
   try {
     const l = localStorage.getItem('30-0-0.lang');
     if (LANGS.indexOf(l) !== -1) return l;
   } catch { /* mode privé */ }
-  const nav = (navigator.language || 'fr').slice(0, 2).toLowerCase();
-  return LANGS.indexOf(nav) !== -1 ? nav : 'fr';
+  return 'fr';
 }
 
 const T = {

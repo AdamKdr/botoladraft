@@ -2,9 +2,13 @@
    pages.js — bascule de langue des pages statiques.
 
    Les trois versions (FR · EN · AR) sont présentes dans le HTML.
-   Ce script se contente de masquer celles qui ne sont pas
-   actives : sans JavaScript, le visiteur — et le robot
-   d'indexation — voit donc l'intégralité du contenu.
+   Les blocs EN et AR portent DÉJÀ class="hidden" dans le source :
+   sans JavaScript on voit donc le français seul — et non les trois
+   langues à la fois, contrairement à ce qu'annonçait ce commentaire
+   avant le 17/09/2026. Ce script ne fait que basculer le bloc visible.
+
+   Depuis le 17/09/2026 la langue par défaut est le français et non
+   plus celle du navigateur : voir detect() ci-dessous.
    ============================================================ */
 (function () {
   'use strict';
@@ -20,11 +24,17 @@
     try { window.localStorage.setItem(KEY, value); } catch (e) { /* mode privé */ }
   }
 
+  // Défaut : FRANÇAIS, et non plus la langue du navigateur.
+  //
+  // Une même URL ne doit pas servir trois contenus différents selon la locale
+  // du client : la langue réellement rendue ne correspondrait alors ni au
+  // canonical, ni au sitemap, ni au hreflang (qui est auto-référent, donc
+  // n'annonce aucune des deux autres langues). Googlebot se déclare en-US.
+  // Le sélecteur manuel reste, et le choix de l'utilisateur est mémorisé.
   function detect() {
     var stored = read();
     if (LANGS.indexOf(stored) !== -1) return stored;
-    var nav = (navigator.language || 'fr').slice(0, 2).toLowerCase();
-    return LANGS.indexOf(nav) !== -1 ? nav : 'fr';
+    return 'fr';
   }
 
   function apply(lang) {
