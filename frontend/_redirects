@@ -1,4 +1,32 @@
 # ---------------------------------------------------------------------------
+# Redirections 301 des URLs .html vers les URLs sans extension
+# ---------------------------------------------------------------------------
+# Cloudflare Pages redirige automatiquement /<page>.html vers /<page>, mais
+# avec un code **307 (temporaire)**. Conséquence SEO : Google considère le
+# déplacement comme provisoire et ne consolide pas les signaux sur l'URL
+# définitive — il peut garder les deux URLs. Search Console le remonte
+# comme « Page avec redirection ».
+#
+# Ces règles forcent un **301 (permanent)**. Elles fonctionnent parce que
+# les redirects de _redirects sont TOUJOURS suivis, qu'un asset corresponde
+# ou non à la requête (doc Cloudflare Pages, « Redirects »).
+#
+# Les règles statiques sont placées AVANT les règles dynamiques (/s/:id),
+# comme le recommande la doc.
+# ---------------------------------------------------------------------------
+
+/index.html          /            301
+/how-to-play.html    /how-to-play 301
+/seasons.html        /seasons     301
+/legends.html        /legends     301
+/about.html          /about       301
+/contact.html        /contact     301
+/terms.html          /terms       301
+/privacy.html        /privacy     301
+/admin.html          /admin       301
+/dashboard.html      /dashboard   301
+
+# ---------------------------------------------------------------------------
 # Saisons partagées : /s/<uuid>
 # ---------------------------------------------------------------------------
 # Réécriture (proxy, code 200) de l'URL courte vers la page d'accueil, en lui
